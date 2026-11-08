@@ -1,10 +1,14 @@
 import { redirect } from 'next/navigation';
 import { auth } from '@clerk/nextjs/server';
+import type { Metadata } from 'next';
 import { getAuthenticatedUser } from '@/lib/server/auth';
 import { getProgressData } from '@/lib/server/progress/service';
+import { noIndexMetadata } from '@/lib/seo/site';
 import { ProgressClient } from './ProgressClient';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = noIndexMetadata('Progress Analytics');
 
 export default async function ProgressPage() {
   const { userId } = await auth();

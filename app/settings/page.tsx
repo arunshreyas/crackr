@@ -1,9 +1,13 @@
 import { redirect } from 'next/navigation';
 import { auth } from '@clerk/nextjs/server';
+import type { Metadata } from 'next';
 import { getAuthenticatedUser } from '@/lib/server/auth';
+import { noIndexMetadata } from '@/lib/seo/site';
 import { SettingsClient } from './SettingsClient';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = noIndexMetadata('Account Settings');
 
 export default async function SettingsPage() {
   const { userId } = await auth();

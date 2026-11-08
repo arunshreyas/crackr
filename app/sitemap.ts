@@ -1,39 +1,28 @@
 import type { MetadataRoute } from 'next';
+import { absoluteUrl } from '@/lib/seo/site';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://crackrr.vercel.app';
-  const lastModified = new Date();
+  // Use reliable document timestamps rather than churning new Date() on every request
+  const siteReleaseDate = new Date('2026-10-03T00:00:00.000Z');
 
   return [
     {
-      url: `${baseUrl}/`,
-      lastModified,
+      url: absoluteUrl('/'),
+      lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 1.0,
     },
     {
-      url: `${baseUrl}/privacy`,
-      lastModified,
+      url: absoluteUrl('/privacy'),
+      lastModified: siteReleaseDate,
       changeFrequency: 'monthly',
       priority: 0.3,
     },
     {
-      url: `${baseUrl}/terms`,
-      lastModified,
+      url: absoluteUrl('/terms'),
+      lastModified: siteReleaseDate,
       changeFrequency: 'monthly',
       priority: 0.3,
-    },
-    {
-      url: `${baseUrl}/sign-in`,
-      lastModified,
-      changeFrequency: 'monthly',
-      priority: 0.5,
-    },
-    {
-      url: `${baseUrl}/sign-up`,
-      lastModified,
-      changeFrequency: 'monthly',
-      priority: 0.7,
     },
   ];
 }

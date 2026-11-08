@@ -1,10 +1,14 @@
 import { auth, clerkClient } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
+import type { Metadata } from 'next';
 import { prisma } from '@/lib/server/db';
+import { noIndexMetadata } from '@/lib/seo/site';
 import { OnboardingForm } from './OnboardingForm';
 import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = noIndexMetadata('Onboarding');
 
 export default async function OnboardingPage() {
   const { userId } = await auth();

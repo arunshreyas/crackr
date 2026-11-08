@@ -1,42 +1,32 @@
-import type { Metadata } from 'next'
-import { ClerkProvider } from '@clerk/nextjs'
-import { dark } from '@clerk/themes'
-import { Geist, Geist_Mono } from 'next/font/google'
-import 'katex/dist/katex.min.css'
-import './globals.css'
+import type { Metadata } from 'next';
+import { ClerkProvider } from '@clerk/nextjs';
+import { dark } from '@clerk/themes';
+import { Geist, Geist_Mono } from 'next/font/google';
+import 'katex/dist/katex.min.css';
+import './globals.css';
+import { siteConfig } from '@/lib/seo/site';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
   subsets: ['latin'],
-})
+});
 
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
-})
-
-const BASE_URL = 'https://crackrr.vercel.app'
+});
 
 export const metadata: Metadata = {
-  metadataBase: new URL(BASE_URL),
+  metadataBase: new URL(siteConfig.url),
   title: {
-    default: 'Crackrr — JEE MCQ Practice & Diagnostic Mastery',
-    template: '%s | Crackrr',
+    default: `${siteConfig.name} — ${siteConfig.tagline}`,
+    template: `%s | ${siteConfig.name}`,
   },
-  description:
-    'Targeted JEE Main & Advanced practice platform with real PYQs, atomic answer validation, chapter-level diagnostics, and gamified progress tracking.',
-  keywords: [
-    'JEE Main practice',
-    'JEE Advanced questions',
-    'JEE PYQs',
-    'Physics practice',
-    'Chemistry practice',
-    'Mathematics practice',
-    'Crackrr',
-  ],
+  description: siteConfig.description,
+  keywords: siteConfig.keywords,
   authors: [{ name: 'Crackrr Team' }],
-  creator: 'Crackrr',
-  publisher: 'Crackrr',
+  creator: siteConfig.name,
+  publisher: siteConfig.name,
   formatDetection: {
     email: false,
     address: false,
@@ -45,18 +35,16 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: BASE_URL,
-    title: 'Crackrr — JEE MCQ Practice & Diagnostic Mastery',
-    description:
-      'Practice smarter with verified JEE questions, instant step-by-step diagnostic feedback, and structured mastery tracking.',
-    siteName: 'Crackrr',
+    url: siteConfig.url,
+    title: `${siteConfig.name} — ${siteConfig.tagline}`,
+    description: siteConfig.description,
+    siteName: siteConfig.name,
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Crackrr — JEE MCQ Practice & Diagnostic Mastery',
-    description:
-      'Practice smarter with verified JEE questions, instant step-by-step diagnostic feedback, and structured mastery tracking.',
-    creator: '@crackrrapp',
+    title: `${siteConfig.name} — ${siteConfig.tagline}`,
+    description: siteConfig.description,
+    creator: siteConfig.twitterHandle,
   },
   robots: {
     index: true,
@@ -70,29 +58,14 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: BASE_URL,
+    canonical: siteConfig.url,
   },
-}
-
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'SoftwareApplication',
-  name: 'Crackrr',
-  applicationCategory: 'EducationalApplication',
-  operatingSystem: 'Any (Web Browser)',
-  offers: {
-    '@type': 'Offer',
-    price: '0',
-    priceCurrency: 'USD',
-  },
-  description:
-    'Targeted JEE Main & Advanced practice engine featuring verified PYQs, chapter mastery diagnostics, and adaptive study tracking.',
-}
+};
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: React.ReactNode;
 }>) {
   return (
     <ClerkProvider
@@ -108,10 +81,13 @@ export default function RootLayout({
           card: 'bg-[#0c0e14] border border-white/[0.08] shadow-2xl rounded-2xl text-white',
           headerTitle: 'text-white font-bold text-lg',
           headerSubtitle: 'text-zinc-400 text-xs',
-          socialButtonsBlockButton: 'bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] text-white',
+          socialButtonsBlockButton:
+            'bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] text-white',
           socialButtonsBlockButtonText: 'text-white font-medium',
-          formButtonPrimary: 'bg-[#ff9e4f] hover:bg-[#ffaa66] text-[#080a0e] font-semibold transition-all',
-          formFieldInput: 'bg-[#12161f] border border-white/[0.1] text-white focus:border-[#ff9e4f]',
+          formButtonPrimary:
+            'bg-[#ff9e4f] hover:bg-[#ffaa66] text-[#080a0e] font-semibold transition-all',
+          formFieldInput:
+            'bg-[#12161f] border border-white/[0.1] text-white focus:border-[#ff9e4f]',
           formFieldLabel: 'text-zinc-300 text-xs',
           footerActionLink: 'text-[#ff9e4f] hover:text-[#ffaa66]',
           footerActionText: 'text-zinc-400',
@@ -120,17 +96,14 @@ export default function RootLayout({
         },
       }}
     >
-      <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}>
-        <head>
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-          />
-        </head>
+      <html
+        lang="en"
+        className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
+      >
         <body className="min-h-full flex flex-col bg-[#080a0e] text-zinc-100 font-sans selection:bg-[#ff9e4f]/30 selection:text-[#fff9d9]">
           {children}
         </body>
       </html>
     </ClerkProvider>
-  )
+  );
 }

@@ -7,11 +7,13 @@ import { NotesClient } from './NotesClient';
 import { AppSidebar } from '@/components/dashboard/AppSidebar';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { redirect } from 'next/navigation';
+import type { Metadata } from 'next';
+import { noIndexMetadata } from '@/lib/seo/site';
 
-export const metadata = {
-  title: 'Smart Revision Notes · Crackrr',
-  description: 'Review your saved questions, visual worked solutions, and weak concepts for JEE preparation.',
-};
+export const metadata: Metadata = noIndexMetadata(
+  'Smart Revision Notes',
+  'Review your saved questions, visual worked solutions, and weak concepts for JEE preparation.'
+);
 
 export default async function NotesPage() {
   let authCtx;

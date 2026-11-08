@@ -1,7 +1,14 @@
 import { SignIn } from '@clerk/nextjs';
 import Link from 'next/link';
+import type { Metadata } from 'next';
+import { noIndexMetadata } from '@/lib/seo/site';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = noIndexMetadata(
+  'Sign In',
+  'Sign in to your Crackrr practice workstation.'
+);
 
 export default function SignInPage() {
   return (

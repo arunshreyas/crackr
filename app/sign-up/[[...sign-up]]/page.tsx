@@ -1,7 +1,14 @@
 import { SignUp } from '@clerk/nextjs';
 import Link from 'next/link';
+import type { Metadata } from 'next';
+import { noIndexMetadata } from '@/lib/seo/site';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = noIndexMetadata(
+  'Sign Up',
+  'Create your Crackrr student profile and start practicing.'
+);
 
 export default function SignUpPage() {
   return (

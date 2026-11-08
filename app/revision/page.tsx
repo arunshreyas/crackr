@@ -7,11 +7,13 @@ import { RevisionClient } from './RevisionClient';
 import { AppSidebar } from '@/components/dashboard/AppSidebar';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { redirect } from 'next/navigation';
+import type { Metadata } from 'next';
+import { noIndexMetadata } from '@/lib/seo/site';
 
-export const metadata = {
-  title: 'Smart Revision · Crackrr',
-  description: 'Revisit weak concepts and missed questions with intelligent spaced repetition for JEE preparation.',
-};
+export const metadata: Metadata = noIndexMetadata(
+  'Smart Revision',
+  'Revisit weak concepts and missed questions with intelligent spaced repetition for JEE preparation.'
+);
 
 export default async function RevisionPage() {
   let authCtx;
