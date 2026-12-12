@@ -1,0 +1,18 @@
+@font-face{font-family:Geist;src:url(fonts/Geist-Regular.woff2);font-weight:400}
+@font-face{font-family:Geist;src:url(fonts/Geist-SemiBold.woff2);font-weight:600}
+@font-face{font-family:Geist;src:url(fonts/Geist-Black.woff2);font-weight:900}
+:root{--ink:#070c18;--paper:#f5f8ff;--blue:#2373f4;--soft:#578ef5;--cyan:#65d0f4;--lime:#f2f7a0;--muted:#b6c6e0}
+*{box-sizing:border-box}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--ink);font-family:Geist,sans-serif;color:var(--paper)}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden}
+h1,h2,p{margin:0}
+.scene{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 49%,#142b50 0%,#0b152a 45%,#070c18 76%)}
+.scene::before{content:"";position:absolute;inset:0;opacity:.17;background-image:linear-gradient(90deg,#648ac74a 1px,transparent 1px),linear-gradient(#648ac74a 1px,transparent 1px);background-size:90px 90px;mask-image:radial-gradient(ellipse at center,#000,transparent 69%);pointer-events:none}
+.kicker{font-size:29px;letter-spacing:.15em;font-weight:600;color:var(--cyan);text-transform:uppercase}
+.head{position:absolute;left:122px;top:298px;width:788px}
+.head h2{font-size:74px;line-height:.98;letter-spacing:-.063em;font-weight:900;margin-top:13px}
+.viewport{position:absolute;left:122px;top:469px;width:788px;height:671px;border:2px solid #4d6c9a;border-radius:35px;overflow:hidden;background:#0b0d15;box-shadow:0 24px 76px #0009}
+.viewport img{display:block;width:100%;height:auto}
+.plate{position:absolute;inset:0;overflow:hidden;background:#0b0d15}
+.footer{position:absolute;left:122px;top:1157px;color:var(--muted);font-size:30px;letter-spacing:-.01em}
+.accent{color:var(--lime)}
