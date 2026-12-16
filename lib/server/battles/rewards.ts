@@ -23,7 +23,7 @@ export async function finalize(
       : a.score > b.score
         ? a.userId
         : b.userId;
-  await tx.battleMatch.update({
+  const match = await tx.battleMatch.update({
     where: { id, status: 'IN_PROGRESS' },
     data: {
       status: 'COMPLETED',
@@ -33,9 +33,14 @@ export async function finalize(
       forfeitedBy,
     },
   });
-  const eligible =
+  const complete =
     !forfeitedBy &&
-    players.every((p) => p.totalAnswered === config.QUESTION_COUNT) &&
+    players.every((p) => p.totalAnswered === config.QUESTION_COUNT);
+  const submissions = complete
+    ? await tx.battleSubmission.findMany({ where: { matchId: id } })
+    : [];
+  const eligible =
+    complete &&
     !(await tx.battleMatch.findFirst({
       where: {
         id: { not: id },
@@ -80,6 +85,49 @@ export async function finalize(
           reason: 'BATTLE_' + result,
           amount: xp,
           sessionId: id,
+        },
+      });
+    }
+    // A deterministic, closed history entry feeds existing concept and revision queries.
+    // Never call practice scoring or credit a second reward.
+    if (complete && match.startedAt) {
+      const answers = submissions.filter((s) => s.userId === p.userId);
+      check(answers.length === config.QUESTION_COUNT);
+      await tx.quizSession.create({
+        data: {
+          id: 'battle_' + p.id,
+          userId: p.userId,
+          status: 'COMPLETED',
+          chapter: 'JEE Battle',
+          subject: match.subject,
+          questionIds: match.questionIds,
+          totalQuestions: answers.length,
+          correctAnswers: p.correctAnswers,
+          accuracy: (100 * p.correctAnswers) / answers.length,
+          durationSeconds: Math.max(
+            1,
+            Math.round((+(p.finishedAt ?? now) - +match.startedAt) / 1000),
+          ),
+          createdAt: match.startedAt,
+          completedAt: now,
+          lastActivityAt: now,
+          xpEarned: xp,
+          answers: {
+            create: answers.map((s) => ({
+              userId: p.userId,
+              questionId: s.questionId,
+              selectedOption: s.selectedOption,
+              isCorrect: s.isCorrect,
+              createdAt: s.submittedAt,
+            })),
+          },
+        },
+      });
+      await tx.userProfile.update({
+        where: { id: p.userId },
+        data: {
+          questionsAnswered: { increment: answers.length },
+          questionsCorrect: { increment: p.correctAnswers },
         },
       });
     }

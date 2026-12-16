@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { prisma } from '../../lib/server/db';
 import { battle } from '../../lib/server/battles/lifecycle';
+import { GET as coverage } from '../../app/api/coverage/route';
+import { getUserConceptAttempts } from '../../lib/server/concepts/attempts';
 import { battleAction } from '../../app/actions/battles';
 import type { Command, PaperQuestion } from '../../lib/server/battles/types';
 
@@ -43,6 +45,13 @@ test('isolated battle lifecycle, races, authorization and settlement', async (t)
     })),
   });
   try {
+    setMockAuthUser(null);
+    assert.equal((await coverage()).status, 401);
+    setMockAuthUser(a);
+    const empty = await (await coverage()).json();
+    assert.equal(empty.coverage.questionsAnswered, 0);
+    assert.equal(empty.coverage.dailyGoalProgress.completedToday, 0);
+    assert.equal(empty.coverage.activeDrill, null);
     const queue = { kind: 'queue', subject: 'PHYSICS' } as const;
     const sync = { kind: 'sync' } as const;
     await Promise.all([a, b, a, b].map((u) => battle(u, queue)));
@@ -66,7 +75,7 @@ test('isolated battle lifecycle, races, authorization and settlement', async (t)
     const answer = (i: number): Command => ({
       kind: 'answer',
       id,
-      questionId: paper[i].id,
+      questionId: id + '.' + i,
       option: paper[i].correctOption,
     });
     await assert.rejects(battle(a, answer(0)));
@@ -90,7 +99,11 @@ test('isolated battle lifecycle, races, authorization and settlement', async (t)
     );
     await Promise.all(
       [a, a, b, b].map((u) =>
-        battle(u, { ...answer(0), score: 1000, submittedAt: 0 } as unknown as Command),
+        battle(u, {
+          ...answer(0),
+          score: 1000,
+          submittedAt: 0,
+        } as unknown as Command),
       ),
     );
     assert.equal((await battle(a, sync)).match!.answers.length, 1);
@@ -112,7 +125,26 @@ test('isolated battle lifecycle, races, authorization and settlement', async (t)
     );
     assert.equal(
       await prisma.quizAnswer.count({ where: { userId: { in: ids } } }),
-      0,
+      20,
+    );
+    assert.equal(
+      await prisma.quizSession.count({
+        where: { userId: { in: ids }, status: 'COMPLETED' },
+      }),
+      2,
+    );
+    assert.ok(
+      !active.questions.some((q) => paper.some((raw) => raw.id === q.id)),
+    );
+    const progress = await (await coverage()).json();
+    assert.equal(progress.coverage.questionsAnswered, 10);
+    assert.equal(progress.coverage.accuracyPercent, 100);
+    assert.equal(
+      (await getUserConceptAttempts(a)).reduce(
+        (n, g) => n + g.totalAttempts,
+        0,
+      ),
+      10,
     );
     const sent = await battle(a, {
       kind: 'invite',
@@ -158,6 +190,7 @@ test('isolated battle lifecycle, races, authorization and settlement', async (t)
     });
     await assert.rejects(battle(b, { kind: 'accept', id: stale.id }));
   } finally {
+    setMockAuthUser(null);
     await prisma.battleMatch.deleteMany({
       where: { participants: { some: { userId: { in: ids } } } },
     });

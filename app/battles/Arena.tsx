@@ -31,11 +31,18 @@ export default function Arena({ username }: { username: string }) {
   const [friend, setFriend] = useState('');
   const [now, setNow] = useState(0);
   const offset = useRef(0);
-  const running = useRef(false);
+  const running = useRef<Promise<void> | null>(null);
   const viewing = useRef('');
   const run = useCallback(async (command?: Command) => {
-    if (running.current) return;
-    running.current = true;
+    // A click during reconciliation waits for the outstanding read.
+    const pending = running.current;
+    if (pending && !command) return;
+    let finish!: () => void;
+    const request = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    running.current = request;
+    if (pending) await pending;
     const cmd =
       command ??
       (viewing.current
@@ -56,13 +63,17 @@ export default function Arena({ username }: { username: string }) {
       const data = res.data;
       offset.current = data.now - (start + performance.now()) / 2;
       setNow(performance.now() + offset.current);
-      viewing.current = data.match?.id ?? '';
+      viewing.current =
+        data.match && !['CANCELLED', 'EXPIRED'].includes(data.match.phase)
+          ? data.match.id
+          : '';
       setOffline(false);
       setState(data);
     } catch {
       setOffline(true);
     } finally {
-      running.current = false;
+      if (running.current === request) running.current = null;
+      finish();
       setBusy(false);
     }
   }, []);
@@ -284,6 +295,19 @@ export default function Arena({ username }: { username: string }) {
                 busy={busy || offline || !seconds(m.ends ?? 0)}
               />
             )}
+            {done &&
+              state.invites
+                .filter((i) => !i.outgoing)
+                .map((i) => (
+                  <button
+                    className={primary}
+                    key={i.id}
+                    disabled={busy}
+                    onClick={() => run({ kind: 'accept', id: i.id })}
+                  >
+                    Accept challenge from @{i.name}
+                  </button>
+                ))}
             {done && <Review match={m} />}
             {!done && (
               <button
@@ -471,7 +495,10 @@ function Play({
   const unanswered = m.questions.filter(
     (q) => !m.answers.some((a) => a.questionId === q.id),
   );
-  const q = index === null ? unanswered[0] : m.questions[index];
+  const q =
+    index === null || !unanswered.includes(m.questions[index])
+      ? unanswered[0]
+      : m.questions[index];
   if (!q)
     return (
       <div className={panel}>

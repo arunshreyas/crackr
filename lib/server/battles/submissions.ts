@@ -9,7 +9,7 @@ export async function submitBattleAnswer(
   c: Extract<Command, { kind: 'answer' }>,
   now: Date,
 ) {
-  const index = paper.findIndex((q) => q.id === c.questionId);
+  const index = paper.findIndex((_, i) => p.matchId + '.' + i === c.questionId);
   check(index >= 0 && paper[index].options.some((o) => o.label === c.option));
   const isCorrect = paper[index].correctOption === c.option;
   const { count } = await tx.battleSubmission.createMany({
@@ -19,7 +19,7 @@ export async function submitBattleAnswer(
         matchId: p.matchId,
         userId: p.userId,
         participantId: p.id,
-        questionId: c.questionId,
+        questionId: paper[index].id,
         questionIndex: index,
         selectedOption: c.option,
         isCorrect,

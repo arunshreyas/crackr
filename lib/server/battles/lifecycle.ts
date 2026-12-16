@@ -142,8 +142,24 @@ async function detail(tx: Tx, userId: string, id: string) {
           }
         : { result: null }),
     })),
-    questions: phase === 'IN_PROGRESS' || done ? paper.map(mask) : [],
-    answers: match.submissions,
+    questions: done
+      ? paper.map(mask)
+      : phase === 'IN_PROGRESS'
+        ? paper.map((q, index) => ({
+            ...mask(q),
+            id: id + '.' + index,
+            options: q.options.map((o) => ({
+              ...o,
+              id: id + '.' + index + '.' + o.label,
+            })),
+          }))
+        : [],
+    answers: done
+      ? match.submissions
+      : match.submissions.map((s) => ({
+          ...s,
+          questionId: id + '.' + match.questionIds.indexOf(s.questionId),
+        })),
     review: done
       ? paper.map((q) => ({ key: q.correctOption, explanation: q.explanation }))
       : null,
