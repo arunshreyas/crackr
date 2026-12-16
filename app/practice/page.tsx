@@ -35,7 +35,7 @@ export default async function PracticePage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#080A0E] text-zinc-100 flex selection:bg-[#FF9D50]/30 selection:text-[#FFF9D8]">
+    <div className="min-h-screen bg-[#080A0E] text-zinc-100 flex flex-col md:flex-row selection:bg-[#FF9D50]/30 selection:text-[#FFF9D8]">
       {/* App Sidebar */}
       <AppSidebar />
 

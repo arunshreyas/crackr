@@ -182,7 +182,7 @@ export function NotesClient({ initialNotes, initialSummary }: NotesClientProps) 
       <div className="space-y-3 p-4 rounded-2xl border border-white/[0.08] bg-[#0C0E14]">
         {/* Subject Navigation Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06]">
             {(
               [
                 { id: 'ALL', label: 'All Subjects', count: notes.length },

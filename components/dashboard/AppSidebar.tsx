@@ -324,7 +324,7 @@ export function AppSidebar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-1 py-1 px-3 rounded-lg text-[10px] font-medium transition-colors ${
+              className={`flex flex-col items-center gap-1 py-1 px-1 rounded-lg text-[10px] font-medium transition-colors ${
                 isActive ? 'text-[#FF9D50] font-semibold' : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
