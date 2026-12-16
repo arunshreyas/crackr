@@ -32,5 +32,5 @@ export default async function DashboardPage() {
     redirect('/onboarding');
   }
 
-  return <DashboardClient data={data} />;
+  return <DashboardClient battles={process.env.PVP_ENABLED === "true"} data={data} />;
 }

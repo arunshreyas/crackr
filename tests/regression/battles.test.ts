@@ -90,7 +90,7 @@ test('isolated battle lifecycle, races, authorization and settlement', async (t)
     );
     await Promise.all(
       [a, a, b, b].map((u) =>
-        battle(u, { ...answer(0), score: 1000, submittedAt: 0 } as Command),
+        battle(u, { ...answer(0), score: 1000, submittedAt: 0 } as unknown as Command),
       ),
     );
     assert.equal((await battle(a, sync)).match!.answers.length, 1);
