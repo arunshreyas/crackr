@@ -1,160 +1,38 @@
-# Crackrr PvP Battles Architecture Specification
+# JEE Battles
 
-## 1. Executive Summary
+Implementation at 16 December 2026. See [launch evidence and release procedure](../LAUNCH_READINESS.md). The original design is preserved at d75db54. Its Supabase broadcasts, dedicated sync route, immediate start and speed tiebreak were proposals. The application currently uses the following protocol.
 
-The PvP Battles system delivers real-time 1v1 competitive JEE problem solving between students on Crackrr. Players compete head-to-head on the same 10 curated JEE questions with server-authoritative timers, anti-cheat answer masking, dual-player progress tracking, and resilient state recovery.
+## Access and transport
 
----
+The server flag `PVP_ENABLED=true` enables the Dashboard entry, dynamic `/battles` route and `battleAction`. All other values disable them. Clerk proxy protection is supplemented by an onboarded profile check on every action. Commands never accept an acting user ID. The database throttle permits 100 calls per profile per fixed minute including sync. The service logs failure category, deployment SHA when available, operation and request reference. Keep production logs free from payloads. Next development request logging may contain action arguments and must stay private.
 
-## 2. System Architecture & Boundaries
+The Arena client uses 2.5 second foreground reconciliation, plus visibility, online, start and deadline refreshes. It serializes mutations behind pending reads. There are no client subscriptions, shared personal caches or process-local matches. The client renders elapsed time against a server sample with a half-round-trip offset. Host clocks need synchronization. Connectivity loss never restarts the timer or triggers an automatic loss.
 
-```mermaid
-flowchart TD
-    subgraph Client Layer
-        A1[Player 1 Browser / Next.js Client]
-        A2[Player 2 Browser / Next.js Client]
-    end
+[Vercel Functions support WebSockets](https://vercel.com/changelog/websocket-support-is-now-in-public-beta). A socket deployment needs cross-instance delivery, authentication and reconnection handling. No managed provider was configured. Polling reuses PostgreSQL and avoids purchasing a service. It incurs about 24 reads per visible client per minute, database writes for throttling and up to a polling interval of progress delay plus request time. If this becomes expensive, add private authorized invalidations with the same reconciliation path. Keep answer text and results off broadcasts.
 
-    subgraph Server Actions & API Handlers
-        B1[app/actions/battles.ts]
-        B2[app/api/battles/[matchId]/sync/route.ts]
-    end
+## Transitions
 
-    subgraph Domain Services [lib/server/battles/]
-        C1[lifecycle.ts - Match Lifecycle & State Machine]
-        C2[invites.ts - Friend Challenges & Discovery]
-        C3[matchmaking.ts - Atomic Queue & Pairing]
-        C4[submissions.ts - Answer Verification & Scoring]
-        C5[rewards.ts - Rating & XP Calculations]
-    end
+|State or action|Who and when|Effect and retry behaviour|
+|---|---|---|
+|Search|Onboarded student with subject or mixed PCM|Serialize admissions through a transaction-scoped PostgreSQL advisory lock. Unique user entry, closest rating among 20 oldest compatible candidates. Cancel by owner and entry ID. Search expires in 60 seconds.|
+|Invitation|Sender and exact public username|Random UUID, five minutes, five sends per five minutes. Pending duplicates reuse the existing invitation. Only the sender withdraws. Only the recipient accepts or declines. A repeat acceptance never creates another match.|
+|Pair|Admission transaction|Require distinct players with no active assignment. Freeze ten complete MCQs, create both participants with unique active user keys, clear competing queue entries and pending invitations. If selection fails the transaction rolls back.|
+|WAITING|Both members|Either may leave and cancel. Each confirms readiness once. Unstarted lobbies expire after two minutes.|
+|COUNTDOWN|Second confirmation|Persist IN_PROGRESS with a start five seconds ahead and a deadline 300 seconds after start. Expose COUNTDOWN until that instant and withhold questions. Leaving here cancels. Disconnect alone does not cancel.|
+|IN_PROGRESS|Member from start inclusive until deadline exclusive|Validate match-scoped question ID and option against snapshot. First answer locks. An insert conflict never increments score. Only the player's own choices and both progress counts are available.|
+|COMPLETED|Both finish, deadline reached, or explicit forfeit|Lock the match row before checking state. Earlier terminal transitions are immutable. Completion, active slot release, rewards and history share the same transaction. Forfeit awards the opponent victory. Late calls reconcile without scoring.|
+|CANCELLED / EXPIRED|Lobby cancellation or expired preconditions|Release both active keys with no learning or reward credit. A rematch is a new invitation.|
 
-    subgraph Realtime & Synchronization
-        D1[Supabase Realtime Channel: battles:{matchId}]
-        D2[HTTP Sync & Polling Fallback]
-    end
+Sync and mutations use membership-scoped reads. The server checks time after acquiring the match lock. No scheduler runs in the background. When both students go offline the next participant request settles an overdue match at the original deadline. Expired searches and challenges are excluded immediately and cleaned on subsequent admission activity. A failed transaction can be retried after reconciliation.
 
-    subgraph Database Layer [PostgreSQL via Prisma 7]
-        E1[(BattleMatch)]
-        E2[(BattleParticipant)]
-        E3[(BattleSubmission)]
-        E4[(BattleInvite)]
-        E5[(BattleQueueEntry)]
-        E6[(UserProfile)]
-    end
+## Paper, scoring and learning
 
-    A1 -->|Server Actions / Polling| B1
-    A2 -->|Server Actions / Polling| B1
-    A1 <-->|Presence & Broadcast| D1
-    A2 <-->|Presence & Broadcast| D1
-    A1 -->|State Fallback| B2
-    A2 -->|State Fallback| B2
-    B1 --> C1 & C2 & C3 & C4 & C5
-    B2 --> C1
-    C1 & C2 & C3 & C4 & C5 --> E1 & E2 & E3 & E4 & E5 & E6
-```
+Single-subject papers select ten questions. Mixed papers require four Physics, three Chemistry and three Mathematics questions. Sampling uses up to 100 candidates per subject. Embedded math and diagrams use the shared MathRenderer. The immutable JSON snapshot contains ordered metadata, answers and explanations. Active clients receive a projection with match-local identifiers. Result review returns the original question IDs for Smart Notes, explanations and focused practice.
 
----
+Each correct answer earns 10 points. Incorrect and blank answers earn zero. Equal scores draw regardless of latency. Only the first fully answered game per pairing in 24 hours pays XP and adjusts ratings. Win, draw and loss pay 50, 30 and 15 XP respectively. Rating deltas are +25, +5 and −15 with a floor of 100. Profile battle counters count rewarded games. Match history lists the latest 20 completions. No entry fees, cash or focus penalties.
 
-## 3. Core Entities & Data Schema
+A full match writes a closed QuizSession keyed by participant and ten QuizAnswer records per student. Normal scoring is never invoked. These rows enter progress, weak concepts and revision at ordinary weight. No per-question time is inferred from network delays. Rematches contribute new attempts but cannot repeat the same reward inside the window. Partial, forfeited or cancelled games never enter learning history. Separate XP ledger entries reference the match. The profile and dashboard no longer reprice historical answers. Browser controls cannot prevent all outside assistance.
 
-### 3.1 BattleMatch
-- `id`: CUID primary key
-- `status`: `PENDING` | `WAITING` | `IN_PROGRESS` | `COMPLETED` | `CANCELLED` | `EXPIRED`
-- `mode`: `FRIEND` | `RANDOM`
-- `subject`: `QuestionSubject?` (PHYSICS, CHEMISTRY, MATHEMATICS, or mixed if null)
-- `questionIds`: Array of 10 question IDs frozen at match start
-- `durationSeconds`: Server-enforced total match duration (default: 300 seconds / 5 minutes)
-- `startedAt`: Timestamp when both players joined and battle timer begins
-- `expiresAt`: Server deadline (`startedAt + durationSeconds`)
-- `completedAt`: Timestamp when match concludes
-- `winnerId`: User ID of winner, or null if tie
-- `isDraw`: True if both players score equally and tie
+## Operational limits
 
-### 3.2 BattleParticipant
-- `id`: CUID primary key
-- `matchId`: Reference to `BattleMatch`
-- `userId`: Reference to `UserProfile`
-- `role`: `CREATOR` | `CHALLENGER` | `PLAYER`
-- `hasJoined`: True when user opens battle room
-- `joinedAt`: Timestamp when user joined
-- `currentQuestionIndex`: Current question index (0..9)
-- `score`: Total points earned (10 points per correct answer)
-- `correctAnswers`: Number of correct answers (0..10)
-- `totalAnswered`: Total questions submitted (0..10)
-- `isFinished`: True if finished all 10 questions or expired
-- `finishedAt`: Completion timestamp
-- `lastActiveAt`: Heartbeat timestamp for presence detection
-- `ratingChange`: Rating points gained or lost (+25 / -15 / +5)
-- `xpAwarded`: Crackrr XP awarded (+50 / +15 / +30)
-- Unique: `[matchId, userId]`
-
-### 3.3 BattleSubmission
-- `id`: CUID primary key
-- `matchId`: Reference to `BattleMatch`
-- `participantId`: Reference to `BattleParticipant`
-- `userId`: Reference to `UserProfile`
-- `questionId`: Reference to `Question`
-- `questionIndex`: Integer index (0..9)
-- `selectedOption`: `A` | `B` | `C` | `D`
-- `isCorrect`: Server-computed boolean
-- `timeTakenSeconds`: Elapsed seconds for question
-- `submittedAt`: Timestamp of submission
-- Unique: `[matchId, userId, questionId]`
-
-### 3.4 BattleInvite
-- `id`: CUID primary key
-- `matchId`: Reference to `BattleMatch?`
-- `senderId`: Reference to sender `UserProfile`
-- `receiverId`: Reference to receiver `UserProfile`
-- `status`: `PENDING` | `ACCEPTED` | `DECLINED` | `EXPIRED` | `CANCELLED`
-- `expiresAt`: Expiration timestamp (default: 5 minutes)
-- Unique active constraint / index for deduplication
-
-### 3.5 BattleQueueEntry
-- `id`: CUID primary key
-- `userId`: Reference to `UserProfile` (Unique constraint)
-- `subject`: `QuestionSubject?`
-- `rating`: Player rating for fair pairing
-- `status`: `WAITING` | `MATCHED` | `CANCELLED` | `TIMEOUT`
-- `matchedMatchId`: Assigned match ID when paired
-
----
-
-## 4. Anti-Cheat & Security Invariants
-
-1. **Answer Masking**: During active gameplay (`status !== COMPLETED`), all endpoints and server actions strip `correctOption` and `explanation` from questions. Neither player can inspect network payloads to gain answers.
-2. **Server-Authoritative Clock**:
-   - `match.expiresAt` is set strictly on the server (`now + durationSeconds`).
-   - Any submission received after `match.expiresAt` is rejected with `MATCH_EXPIRED` and triggers match finalization.
-   - Client clock tampering has zero effect on match timer or expiration.
-3. **Server-Authoritative Evaluation**:
-   - Client payload contains only `{ matchId, questionId, selectedOption, timeTakenSeconds }`.
-   - The server verifies correctness by querying the authoritative `Question.correctOption` in PostgreSQL.
-   - Client cannot supply score, isCorrect, or manipulate results.
-4. **Idempotency & Replay Protection**:
-   - Database unique constraint on `[matchId, userId, questionId]` prevents multiple answers to the same question.
-   - Duplicate submissions return the existing recorded submission idempotently without inflating score or progress.
-5. **Multi-Tenant Scoping**:
-   - All actions require authentication (`requireAuthenticatedUser()`).
-   - Only participants linked in `BattleParticipant` can read or write to `BattleMatch`.
-   - Third-party users cannot view or submit answers to matches they do not belong to.
-6. **Double-Finalization Guard**:
-   - Finalization and reward calculation execute inside a database transaction checking `match.status === IN_PROGRESS`.
-   - Subsequent finalization requests return existing results without double-granting rating or XP.
-
----
-
-## 5. Realtime Transport & Fallback Recovery Protocol
-
-1. **Primary Realtime Layer (Supabase Realtime)**:
-   - Topic: `battles:{matchId}`
-   - Broadcast events:
-     - `PLAYER_JOINED`: Opponent entered the room.
-     - `PLAYER_PROGRESS`: Opponent answered question N (score remains masked or displayed as points earned without revealing specific option chosen).
-     - `PLAYER_FINISHED`: Opponent completed all 10 questions.
-     - `MATCH_FINALIZED`: Match concluded with final scores and winner.
-2. **Authoritative Resilience & Fallback Layer**:
-   - The PostgreSQL database remains the single source of truth.
-   - The battle client runs a background polling reconciler (every 2.5 seconds) against `/api/battles/[matchId]/sync` or server action.
-   - If Supabase Realtime is disconnected, misconfigured, or drops packets, the polling reconciler keeps both players synchronized seamlessly.
-   - Reconnecting after browser refresh or network switch immediately re-hydrates full match state from PostgreSQL.
+Admission is globally serialized, so verify lock wait time under realistic load before wider rollout. Sync currently reloads the paper. Long histories, provider round trips, pooled connection limits and database permissions require staging measurements. Review the supplied migration's unrelated index and default changes before applying it. A database role subject to RLS without an appropriate policy cannot use the new tables. Preserve the existing trusted backend role model. Do not open public access to work around permission errors.
