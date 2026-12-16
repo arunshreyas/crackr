@@ -35,12 +35,23 @@ model UserProfile {
   questionsCorrect    Int       @default(0)
   lastPracticeAt      DateTime?
 
-  sessions       QuizSession[]
-  answers        QuizAnswer[]
-  xpTransactions XPTransaction[]
-  achievements   UserAchievement[]
-  notes          RevisionNote[]
-  revisionRecords RevisionRecord[]
+  battleRating  Int @default(1000)
+  battlesPlayed Int @default(0)
+  battlesWon    Int @default(0)
+  battlesLost   Int @default(0)
+  battlesTied   Int @default(0)
+
+  sessions              QuizSession[]
+  answers               QuizAnswer[]
+  xpTransactions        XPTransaction[]
+  achievements          UserAchievement[]
+  notes                 RevisionNote[]
+  revisionRecords       RevisionRecord[]
+  battleParticipants    BattleParticipant[]
+  battleSubmissions     BattleSubmission[]
+  sentBattleInvites     BattleInvite[]      @relation("SentInvites")
+  receivedBattleInvites BattleInvite[]      @relation("ReceivedInvites")
+  battleQueueEntry      BattleQueueEntry?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -86,10 +97,11 @@ model Question {
   explanation   String?         @db.Text
   source        String          @default("jee_mains_pyqs_data_base") @db.VarChar(100)
 
-  options       QuestionOption[]
-  vectorRecord  QuestionVector?
-  answers       QuizAnswer[]
-  revisionNotes RevisionNote[]
+  options           QuestionOption[]
+  vectorRecord      QuestionVector?
+  answers           QuizAnswer[]
+  revisionNotes     RevisionNote[]
+  battleSubmissions BattleSubmission[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -261,21 +273,21 @@ enum RevisionStatus {
 }
 
 model RevisionRecord {
-  id             String         @id @default(cuid())
+  id             String          @id @default(cuid())
   userId         String
-  user           UserProfile    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  conceptKey     String         @db.VarChar(500)
+  user           UserProfile     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conceptKey     String          @db.VarChar(500)
   subject        QuestionSubject
-  chapter        String         @db.VarChar(255)
-  topic          String?        @db.VarChar(255)
-  status         RevisionStatus @default(NOT_REVIEWED)
-  reviewCount    Int            @default(0)
+  chapter        String          @db.VarChar(255)
+  topic          String?         @db.VarChar(255)
+  status         RevisionStatus  @default(NOT_REVIEWED)
+  reviewCount    Int             @default(0)
   lastReviewedAt DateTime?
   nextReviewDue  DateTime?
-  lastFeedback   String?        @db.VarChar(50)
-  notes          String?        @db.Text
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  lastFeedback   String?         @db.VarChar(50)
+  notes          String?         @db.Text
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 
   @@unique([userId, conceptKey])
   @@index([userId])
@@ -283,4 +295,145 @@ model RevisionRecord {
   @@index([userId, nextReviewDue])
   @@index([userId, conceptKey])
   @@index([userId, subject])
+}
+
+enum MatchStatus {
+  PENDING
+  WAITING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum MatchMode {
+  FRIEND
+  RANDOM
+}
+
+enum InviteStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  CANCELLED
+}
+
+enum QueueStatus {
+  WAITING
+  MATCHED
+  CANCELLED
+  TIMEOUT
+}
+
+model BattleMatch {
+  id              String           @id @default(cuid())
+  status          MatchStatus      @default(PENDING)
+  mode            MatchMode        @default(FRIEND)
+  subject         QuestionSubject?
+  questionIds     String[]
+  durationSeconds Int              @default(300)
+  startedAt       DateTime?
+  expiresAt       DateTime?
+  completedAt     DateTime?
+  winnerId        String?
+  isDraw          Boolean          @default(false)
+
+  participants BattleParticipant[]
+  submissions  BattleSubmission[]
+  invites      BattleInvite[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model BattleParticipant {
+  id                   String      @id @default(cuid())
+  matchId              String
+  match                BattleMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  userId               String
+  user                 UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role                 String      @default("PLAYER") @db.VarChar(50)
+  hasJoined            Boolean     @default(false)
+  joinedAt             DateTime?
+  currentQuestionIndex Int         @default(0)
+  score                Int         @default(0)
+  correctAnswers       Int         @default(0)
+  totalAnswered        Int         @default(0)
+  isFinished           Boolean     @default(false)
+  finishedAt           DateTime?
+  lastActiveAt         DateTime    @default(now())
+  ratingChange         Int         @default(0)
+  xpAwarded            Int         @default(0)
+
+  submissions BattleSubmission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([matchId, userId])
+  @@index([userId])
+  @@index([matchId])
+}
+
+model BattleSubmission {
+  id               String            @id @default(cuid())
+  matchId          String
+  match            BattleMatch       @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  participantId    String
+  participant      BattleParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  userId           String
+  user             UserProfile       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questionId       String
+  question         Question          @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  questionIndex    Int
+  selectedOption   OptionLabel
+  isCorrect        Boolean
+  timeTakenSeconds Int?
+
+  submittedAt DateTime @default(now())
+
+  @@unique([matchId, userId, questionId])
+  @@index([matchId])
+  @@index([userId])
+  @@index([questionId])
+}
+
+model BattleInvite {
+  id         String       @id @default(cuid())
+  matchId    String?
+  match      BattleMatch? @relation(fields: [matchId], references: [id], onDelete: SetNull)
+  senderId   String
+  sender     UserProfile  @relation("SentInvites", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId String
+  receiver   UserProfile  @relation("ReceivedInvites", fields: [receiverId], references: [id], onDelete: Cascade)
+  status     InviteStatus @default(PENDING)
+  expiresAt  DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([senderId, status])
+  @@index([receiverId, status])
+  @@index([matchId])
+  @@index([status, expiresAt])
+}
+
+model BattleQueueEntry {
+  id             String           @id @default(cuid())
+  userId         String           @unique
+  user           UserProfile      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject        QuestionSubject?
+  rating         Int              @default(1000)
+  status         QueueStatus      @default(WAITING)
+  matchedMatchId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([subject])
 }
