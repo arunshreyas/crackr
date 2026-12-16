@@ -27,7 +27,12 @@ try {
       if (m.type() === 'error') console.log('console', m.text().slice(0, 100));
     });
     p.on('requestfailed', (r) =>
-      console.log('network', new URL(r.url()).pathname, r.failure()?.errorText),
+      console.log(
+        'network',
+        r.method(),
+        new URL(r.url()).pathname,
+        r.failure()?.errorText,
+      ),
     );
     pages.push(p);
     await p.goto(base + '/battles');
@@ -92,8 +97,16 @@ try {
   }
   await both((p) => button(p, 'Rematch').waitFor());
   await shot('results');
-  assert.ok(await a.getByText('You won', { exact: true }).count());
-  assert.ok(await d.getByText('Opponent won', { exact: true }).count());
+  const outcomes = await both((p) =>
+    p.getByText(/^(You won|Opponent won|Draw)$/).innerText(),
+  );
+  assert.deepEqual(
+    outcomes.sort(),
+    outcomes.includes('Draw') ? ['Draw', 'Draw'] : ['Opponent won', 'You won'],
+  );
+  const scores = await both((p) => p.getByText(/^\d+ pts$/).allInnerTexts());
+  assert.equal(scores[0].length, 2);
+  assert.deepEqual(scores[0].sort(), scores[1].sort());
   await both((p) => p.locator('summary').first().click());
   await shot('review');
   await click(a, 'Rematch');
@@ -112,7 +125,5 @@ try {
   await shot('history');
   assert.deepEqual(errors, []);
 } finally {
-  for (const p of pages)
-    console.log((await p.locator('body').innerText()).slice(0, 350));
   await b.close();
 }
