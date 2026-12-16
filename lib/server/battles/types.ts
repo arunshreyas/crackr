@@ -1,145 +1,64 @@
-import 'server-only';
-import {
-  MatchStatus,
-  MatchMode,
-  InviteStatus,
-  QueueStatus,
-  QuestionSubject,
-  OptionLabel,
-} from '@prisma/client';
-import { ClientSafeQuestion } from '@/lib/server/questions/service';
-
-export {
-  MatchStatus,
-  MatchMode,
-  InviteStatus,
-  QueueStatus,
-  QuestionSubject,
-  OptionLabel,
-};
-
-export interface BattleParticipantSummary {
-  id: string;
-  userId: string;
-  name: string;
-  username: string;
-  role: string;
-  hasJoined: boolean;
-  currentQuestionIndex: number;
-  score: number;
-  correctAnswers: number;
-  totalAnswered: number;
-  isFinished: boolean;
-  finishedAt: string | null;
-  rating: number;
-  ratingChange: number;
-  xpAwarded: number;
-}
-
-export interface BattleSubmissionRecord {
-  questionId: string;
-  selectedOption: OptionLabel;
-  isCorrect: boolean;
-  timeTakenSeconds: number | null;
-  submittedAt: string;
-}
-
-export interface QuestionResultBreakdown {
-  questionId: string;
-  text: string;
-  chapter: string;
-  subject: QuestionSubject;
-  options: {
-    id: string;
-    label: OptionLabel;
-    text: string;
-    position: number;
-  }[];
-  selectedOption: OptionLabel | null;
-  opponentSelectedOption?: OptionLabel | null;
+import type { OptionLabel, Prisma, QuestionSubject } from '@prisma/client';
+import type { ClientSafeQuestion } from '../questions/service';
+export type Tx = Prisma.TransactionClient;
+export type PaperQuestion = ClientSafeQuestion & {
   correctOption: OptionLabel;
-  isCorrect: boolean;
   explanation: string | null;
+};
+export type Command =
+  | { kind: 'sync' }
+  | { kind: 'queue'; subject: QuestionSubject | null }
+  | { kind: 'invite'; username: string; subject: QuestionSubject | null }
+  | {
+      kind:
+        | 'accept'
+        | 'decline'
+        | 'withdraw'
+        | 'cancelQueue'
+        | 'ready'
+        | 'leave'
+        | 'review';
+      id: string;
+    }
+  | { kind: 'answer'; id: string; questionId: string; option: OptionLabel };
+export class BattleError extends Error {}
+export function check(
+  valid: unknown,
+  message = 'This action is no longer available.',
+): asserts valid {
+  if (!valid) throw new BattleError(message);
 }
-
-export interface BattleResults {
-  matchId: string;
-  winnerId: string | null;
-  isDraw: boolean;
-  isWinner: boolean;
-  isLoser: boolean;
-  myScore: number;
-  opponentScore: number;
-  myCorrect: number;
-  opponentCorrect: number;
-  myTotalAnswered: number;
-  opponentTotalAnswered: number;
-  myTimeSeconds: number;
-  opponentTimeSeconds: number;
-  myRatingChange: number;
-  myNewRating: number;
-  myXpAwarded: number;
-  breakdown: QuestionResultBreakdown[];
-}
-
-export interface BattleMatchDetail {
-  id: string;
-  status: MatchStatus;
-  mode: MatchMode;
-  subject: QuestionSubject | null;
-  durationSeconds: number;
-  remainingSeconds: number;
-  startedAt: string | null;
-  expiresAt: string | null;
-  completedAt: string | null;
-  winnerId: string | null;
-  isDraw: boolean;
-  me: BattleParticipantSummary;
-  opponent: BattleParticipantSummary | null;
-  questions: ClientSafeQuestion[];
-  mySubmissions: Record<string, BattleSubmissionRecord>;
-  results: BattleResults | null;
-}
-
-export interface BattleSubmitAnswerResult {
-  matchId: string;
-  questionId: string;
-  selectedOption: OptionLabel;
-  isCorrect: boolean;
-  currentScore: number;
-  totalAnswered: number;
-  currentQuestionIndex: number;
-  isFinished: boolean;
-  isMatchCompleted: boolean;
-  results?: BattleResults | null;
-}
-
-export interface FriendInviteSummary {
-  id: string;
-  matchId: string | null;
-  sender: {
-    id: string;
-    name: string;
-    username: string;
-    battleRating: number;
-  };
-  receiver: {
-    id: string;
-    name: string;
-    username: string;
-    battleRating: number;
-  };
-  status: InviteStatus;
-  expiresAt: string;
-  createdAt: string;
-}
-
-export interface UserSearchResult {
-  id: string;
-  name: string;
-  username: string;
-  grade: string;
-  stream: string;
-  battleRating: number;
-  battlesWon: number;
+export function validate(c: Command) {
+  check(
+    c &&
+      typeof c === 'object' &&
+      [
+        'sync',
+        'queue',
+        'invite',
+        'accept',
+        'decline',
+        'withdraw',
+        'cancelQueue',
+        'ready',
+        'leave',
+        'review',
+        'answer',
+      ].includes(c.kind),
+  );
+  const id = (v: unknown) =>
+    typeof v === 'string' && v.length > 0 && v.length <= 255;
+  if (c.kind === 'queue' || c.kind === 'invite') {
+    check(
+      c.subject === null ||
+        ['PHYSICS', 'CHEMISTRY', 'MATHEMATICS'].includes(c.subject),
+    );
+    if (c.kind === 'invite')
+      check(
+        typeof c.username === 'string' && /^[a-z0-9_]{3,255}$/.test(c.username),
+        'Enter an exact username.',
+      );
+  } else if (c.kind !== 'sync') check(id(c.id));
+  if (c.kind === 'answer')
+    check(id(c.questionId) && ['A', 'B', 'C', 'D'].includes(c.option));
 }
