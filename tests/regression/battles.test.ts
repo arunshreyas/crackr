@@ -194,6 +194,25 @@ test('isolated battle lifecycle, races, authorization and settlement', async (t)
       await prisma.xPTransaction.count({ where: { sessionId: friend } }),
       0,
     );
+    assert.equal(
+      await prisma.quizAnswer.count({ where: { userId: { in: ids } } }),
+      20,
+    );
+    const waiting = (await battle(a, queue)).queue!;
+    await battle(x, { kind: 'cancelQueue', id: waiting.id });
+    assert.equal((await battle(a, sync)).queue?.id, waiting.id);
+    assert.equal(
+      (await battle(a, { kind: 'cancelQueue', id: waiting.id })).queue,
+      null,
+    );
+    const challenge = { kind: 'invite', username: b, subject: null } as const;
+    const declined = (await battle(a, challenge)).invites[0];
+    assert.equal((await battle(a, challenge)).invites.length, 1);
+    await battle(b, { kind: 'decline', id: declined.id });
+    await assert.rejects(battle(b, { kind: 'accept', id: declined.id }));
+    const withdrawn = (await battle(a, challenge)).invites[0];
+    await battle(a, { kind: 'withdraw', id: withdrawn.id });
+    await assert.rejects(battle(b, { kind: 'accept', id: withdrawn.id }));
     const stale = (
       await battle(a, { kind: 'invite', username: b, subject: null })
     ).invites[0];
@@ -202,6 +221,45 @@ test('isolated battle lifecycle, races, authorization and settlement', async (t)
       data: { expiresAt: new Date(0) },
     });
     await assert.rejects(battle(b, { kind: 'accept', id: stale.id }));
+    await assert.rejects(
+      battle(a, { kind: 'invite', username: a, subject: null }),
+    );
+    await battle(a, queue);
+    const room = (await battle(b, queue)).match!;
+    await prisma.battleMatch.update({
+      where: { id: room.id },
+      data: { createdAt: new Date(Date.now() - 121000) },
+    });
+    assert.equal((await battle(b, sync)).match?.phase, 'EXPIRED');
+    assert.equal((await battle(a, sync)).match, null);
+    await battle(a, queue);
+    const rematch = (await battle(b, queue)).match!;
+    await Promise.all(
+      [a, b].map((u) => battle(u, { kind: 'ready', id: rematch.id })),
+    );
+    await prisma.battleMatch.update({
+      where: { id: rematch.id },
+      data: { startedAt: new Date(Date.now() - 1000) },
+    });
+    for (let i = 0; i < 10; i++)
+      await Promise.all(
+        [a, b].map((u) =>
+          battle(u, {
+            kind: 'answer',
+            id: rematch.id,
+            questionId: rematch.id + '.' + i,
+            option: 'A',
+          }),
+        ),
+      );
+    assert.equal(
+      await prisma.xPTransaction.count({ where: { sessionId: rematch.id } }),
+      0,
+    );
+    assert.equal(
+      await prisma.quizAnswer.count({ where: { userId: { in: ids } } }),
+      40,
+    );
   } finally {
     setMockAuthUser(null);
     await prisma.battleMatch.deleteMany({
