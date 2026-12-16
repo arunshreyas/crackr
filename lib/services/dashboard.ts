@@ -147,44 +147,11 @@ export async function getDashboardData(clerkUserId: string): Promise<DashboardDa
 
   if (!profile) return null;
 
-  // These reads do not depend on each other. Count in Postgres instead of
-  // transferring every historical answer to the app server.
-  const [dailyReward, totalAnsweredCount, totalCorrectCount, xpTxAgg] = await Promise.all([
-    checkAndClaimDailyLoginReward(profile.id),
-    prisma.quizAnswer.count({ where: { userId: profile.id } }),
-    prisma.quizAnswer.count({ where: { userId: profile.id, isCorrect: true } }),
-    prisma.xPTransaction.aggregate({
-      where: { userId: profile.id },
-      _sum: { amount: true },
-    }),
-  ]);
-  const transactionXp = xpTxAgg._sum.amount || 0;
-
-  const authoritativeXp = Math.max(profile.xp, dailyReward.totalXp, transactionXp, totalCorrectCount * 20);
-  const authoritativeAnswered = Math.max(profile.questionsAnswered, totalAnsweredCount);
-  const authoritativeCorrect = Math.max(profile.questionsCorrect, totalCorrectCount);
-  const { level: authoritativeLevel } = calculateLevel(authoritativeXp);
-
-  if (
-    authoritativeXp !== profile.xp ||
-    authoritativeAnswered !== profile.questionsAnswered ||
-    authoritativeCorrect !== profile.questionsCorrect ||
-    authoritativeLevel !== profile.level
-  ) {
-    await prisma.userProfile.update({
-      where: { id: profile.id },
-      data: {
-        xp: authoritativeXp,
-        questionsAnswered: authoritativeAnswered,
-        questionsCorrect: authoritativeCorrect,
-        level: authoritativeLevel,
-      },
-    });
-    profile.xp = authoritativeXp;
-    profile.questionsAnswered = authoritativeAnswered;
-    profile.questionsCorrect = authoritativeCorrect;
-    profile.level = authoritativeLevel;
-  }
+  // The claim returns the locked balance. Repricing historical answers here
+  // would erase penalties and award practice XP for competitive answers.
+  const dailyReward = await checkAndClaimDailyLoginReward(profile.id);
+  profile.xp = dailyReward.totalXp;
+  profile.level = dailyReward.level;
 
   const now = new Date();
   const startOfToday = getStartOfDay(now);

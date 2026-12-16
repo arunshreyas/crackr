@@ -6,6 +6,9 @@ import { prisma } from '../../lib/server/db';
 import { battle } from '../../lib/server/battles/lifecycle';
 import { GET as coverage } from '../../app/api/coverage/route';
 import { getUserConceptAttempts } from '../../lib/server/concepts/attempts';
+import { checkAndClaimDailyLoginReward } from '../../lib/server/gamification/service';
+import { getProfileData } from '../../lib/server/profile/service';
+import { getDashboardData } from '../../lib/services/dashboard';
 import { battleAction } from '../../app/actions/battles';
 import type { Command, PaperQuestion } from '../../lib/server/battles/types';
 
@@ -145,6 +148,16 @@ test('isolated battle lifecycle, races, authorization and settlement', async (t)
         0,
       ),
       10,
+    );
+    const claims = await Promise.all(
+      [1, 2, 3].map(() => checkAndClaimDailyLoginReward(a)),
+    );
+    assert.equal(claims.filter((c) => c.newlyClaimed).length, 1);
+    await getProfileData(a);
+    await getDashboardData(a);
+    assert.equal(
+      (await prisma.userProfile.findUniqueOrThrow({ where: { id: a } })).xp,
+      30 + claims[0].rewardXp,
     );
     const sent = await battle(a, {
       kind: 'invite',

@@ -37,7 +37,7 @@ export default async function NotesPage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-[#080A0E] text-white">
       <AppSidebar />
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
         <DashboardHeader
           name={authCtx.profile.name}
           grade={authCtx.profile.grade}

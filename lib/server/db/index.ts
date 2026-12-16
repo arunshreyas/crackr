@@ -20,7 +20,7 @@ function createPrismaClient() {
 
   // Attach error handler to idle clients to prevent unhandled socket drop errors from crashing process
   pool.on('error', (err) => {
-    console.error('[pg.Pool] Unexpected error on idle database client:', err?.message || err);
+    console.error({ event: 'database_idle_error', type: err.name });
   });
 
   const adapter = new PrismaPg(pool);

@@ -61,3 +61,10 @@ body {
 .glow-cream {
   box-shadow: 0 0 35px -5px rgba(255, 249, 217, 0.35);
 }
+
+/* Keep keyboard targets and scrollIntoView clear of the mobile app bars. */
+@media (max-width: 47.99rem) {
+  html:has(nav[aria-label="Mobile Navigation"]) {
+    scroll-padding-block: 4rem 5rem;
+  }
+}
