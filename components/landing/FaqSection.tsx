@@ -9,7 +9,7 @@ export const landingFaqs: FaqItem[] = [
   {
     question: 'What syllabus and examinations does Crackrr cover?',
     answer:
-      'Crackrr covers the comprehensive JEE Main and JEE Advanced syllabus across Physics, Chemistry, and Mathematics. Our question repository features verified previous-year questions (PYQs) partitioned by subject, chapter, and subtopic, with atomic step-by-step diagnostic feedback.',
+      'Practise JEE Main previous-year questions in Physics, Chemistry and Mathematics by chapter and topic.',
   },
   {
     question: "How does Crackrr's Smart Revision system work?",
@@ -19,7 +19,7 @@ export const landingFaqs: FaqItem[] = [
   {
     question: 'How are XP, ranks, and streaks calculated?',
     answer:
-      'Points on Crackrr are calibrated strictly by question difficulty, solve efficiency, and consistent daily practice. Solving standard questions earns base XP, while hard challenges and swift accuracy grant pace bonuses. Zero XP is awarded for mindless repetition.',
+      'Correct answers earn 20 XP. A perfect session of at least five questions earns 40 bonus XP. Wrong-answer penalties depend on your level.',
   },
   {
     question: 'Can I target specific chapters and subtopics?',

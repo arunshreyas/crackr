@@ -37,23 +37,26 @@ export async function getAuthenticatedUser(knownUserId?: string): Promise<Authen
     try {
       const client = await clerkClient();
       const clerkUser = await client.users.getUser(userId);
-      const primaryEmail = clerkUser?.emailAddresses?.[0]?.emailAddress;
+      const primary = clerkUser.emailAddresses.find(address => address.id === clerkUser.primaryEmailAddressId);
+      const primaryEmail = primary?.verification?.status === 'verified' ? primary.emailAddress : null;
 
       if (primaryEmail) {
-        const existingByEmail = await withDatabaseRetry(
+        const candidates = await withDatabaseRetry(
           () =>
-            prisma.userProfile.findFirst({
+            prisma.userProfile.findMany({
+              take: 2,
               where: { email: primaryEmail },
             }),
           { operationName: 'email profile lookup' }
         );
 
-        if (existingByEmail) {
+        if (candidates.length === 1) {
+          const [existingByEmail] = candidates;
           // Re-link existing profile to the current Clerk user ID
           profile = await withDatabaseRetry(
             () =>
               prisma.userProfile.update({
-                where: { id: existingByEmail.id },
+                where: { id: existingByEmail.id, clerkId: existingByEmail.clerkId },
                 data: { clerkId: userId },
               }),
             { operationName: 'profile clerkId relink' }
@@ -64,7 +67,8 @@ export async function getAuthenticatedUser(knownUserId?: string): Promise<Authen
       if (err instanceof DatabaseUnavailableError || isTransientDatabaseError(err)) {
         throw err;
       }
-      // Ignore fallback Clerk client errors and proceed
+      console.error({ event: 'profile_relink_failed', type: err instanceof Error ? err.name : 'unknown' });
+      throw new Error('Unable to verify your profile. Please retry.');
     }
   }
 

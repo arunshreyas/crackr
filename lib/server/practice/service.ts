@@ -4,7 +4,6 @@ import { QuestionSubject, OptionLabel, SessionStatus } from '@prisma/client';
 import { requireAuthenticatedUser } from '@/lib/server/auth';
 import { getQuestionsForPractice, ClientSafeQuestion } from '@/lib/server/questions/service';
 import {
-  awardXp,
   checkAndUnlockAchievements,
   UnlockedAchievementInfo,
 } from '@/lib/server/gamification/service';
@@ -492,7 +491,9 @@ export async function submitPracticeAnswer(params: {
   let txResult: { newTotalXp: number; newLevel: number; leveledUp: boolean; streak: number };
   try {
     txResult = await prisma.$transaction(async (tx) => {
-      // Fetch fresh profile state inside transaction
+      const active = await tx.$queryRaw<{id:string}[]>`SELECT id FROM "QuizSession" WHERE id = ${sessionId} AND "userId" = ${profile.id} AND status = 'ACTIVE' FOR UPDATE`;
+      if (!active.length) throw new Error('SESSION_COMPLETED: Session closed.');
+      await tx.$queryRaw`SELECT id FROM "UserProfile" WHERE id = ${profile.id} FOR UPDATE`;
       const currentProfile = await tx.userProfile.findUniqueOrThrow({
         where: { id: profile.id },
         select: {
@@ -581,7 +582,7 @@ export async function submitPracticeAnswer(params: {
           where: { id: sessionId },
           data: {
             currentQuestionIndex: nextQuestionIndex,
-            durationSeconds: session.durationSeconds + timeTakenSeconds,
+            durationSeconds: { increment: timeTakenSeconds },
             lastActivityAt: now,
           },
         }),
@@ -679,69 +680,79 @@ export async function completePracticeSession(params: {
   const { profile } = await requireAuthenticatedUser();
   const { sessionId, durationSeconds } = params;
 
-  const session = await prisma.quizSession.findUnique({
-    where: { id: sessionId },
-    include: {
-      answers: {
+  const { session, answers, totalQuestions, correctCount, accuracy, sessionXpEarned, completedAt } =
+    await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM "QuizSession" WHERE id = ${sessionId} AND "userId" = ${profile.id} FOR UPDATE`;
+      const session = await tx.quizSession.findUnique({
+        where: { id: sessionId, userId: profile.id },
         include: {
-          question: {
-            select: {
-              id: true,
-              text: true,
-              subject: true,
-              chapter: true,
-              topic: true,
-              correctOption: true,
-              explanation: true,
+          answers: {
+            include: {
+              question: {
+                select: {
+                  id: true,
+                  text: true,
+                  subject: true,
+                  chapter: true,
+                  topic: true,
+                  correctOption: true,
+                  explanation: true,
+                },
+              },
             },
           },
         },
-      },
-    },
-  });
+      });
 
-  if (!session || session.userId !== profile.id) {
-    throw new Error('FORBIDDEN: Session not found or unauthorized.');
-  }
+      if (!session || session.userId !== profile.id) {
+        throw new Error('FORBIDDEN: Session not found or unauthorized.');
+      }
 
-  const answers = session.answers;
-  const totalQuestions = answers.length > 0 ? answers.length : session.totalQuestions;
-  const correctCount = answers.filter((a) => a.isCorrect).length;
-  const accuracy = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+      if (session.status === SessionStatus.ABANDONED) throw new Error('SESSION_COMPLETED: Session discarded.');
+      const answers = session.answers;
+      const totalQuestions = session.totalQuestions || answers.length;
+      const correctCount = answers.filter((a) => a.isCorrect).length;
+      const accuracy = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
 
-  const sessionTxs = await prisma.xPTransaction.aggregate({
-    where: { sessionId: session.id },
-    _sum: { amount: true },
-  });
+      const sessionTxs = await tx.xPTransaction.aggregate({
+        where: { sessionId: session.id, userId: profile.id },
+        _sum: { amount: true },
+      });
 
-  let sessionXpEarned = sessionTxs._sum.amount ?? answers.reduce((acc, a) => {
-    return acc + calculateAnswerXp(a.isCorrect, profile.level);
-  }, 0);
+      let sessionXpEarned = sessionTxs._sum.amount ?? answers.reduce((acc, a) => {
+        return acc + calculateAnswerXp(a.isCorrect, profile.level);
+      }, 0);
 
-  // Bonus XP for perfect sessions (min 5 questions)
-  if (totalQuestions >= 5 && accuracy === 100 && session.status !== SessionStatus.COMPLETED) {
-    sessionXpEarned += XP_CONFIG.PERFECT_SESSION_BONUS;
-    await awardXp(profile.id, XP_CONFIG.PERFECT_SESSION_BONUS, 'PERFECT_SESSION_BONUS', sessionId);
-  }
+      // Bonus XP for perfect sessions (min 5 questions)
+      if (totalQuestions >= 5 && accuracy === 100 && session.status !== SessionStatus.COMPLETED) {
+        sessionXpEarned += XP_CONFIG.PERFECT_SESSION_BONUS;
+        const amount = XP_CONFIG.PERFECT_SESSION_BONUS;
+        const updated = await tx.userProfile.update({ where: { id: profile.id }, data: { xp: { increment: amount } } });
+        await tx.userProfile.update({ where: { id: profile.id }, data: { level: calculateLevel(updated.xp).level } });
+        await tx.xPTransaction.create({ data: { userId: profile.id, amount, reason: 'PERFECT_SESSION_BONUS', sessionId } });
+      }
 
-  // Update session record to COMPLETED
-  const completedAt = session.completedAt || new Date();
-  await prisma.quizSession.update({
-    where: { id: sessionId },
-    data: {
-      status: SessionStatus.COMPLETED,
-      completedAt,
-      totalQuestions,
-      correctAnswers: correctCount,
-      accuracy,
-      durationSeconds: Math.max(durationSeconds, session.durationSeconds, 1),
-      xpEarned: sessionXpEarned,
-      lastActivityAt: completedAt,
-    },
-  });
+      // Update session record to COMPLETED
+      const completedAt = session.completedAt || new Date();
+      if (session.status === SessionStatus.ACTIVE) await tx.quizSession.update({
+        where: { id: sessionId, userId: profile.id },
+        data: {
+          status: SessionStatus.COMPLETED,
+          completedAt,
+          totalQuestions,
+          correctAnswers: correctCount,
+          accuracy,
+          durationSeconds: Math.max(durationSeconds, session.durationSeconds, 1),
+          xpEarned: sessionXpEarned,
+          lastActivityAt: completedAt,
+        },
+      });
+
+      return { session, answers, totalQuestions, correctCount, accuracy, sessionXpEarned, completedAt };
+    });
 
   // Evaluate and unlock achievements
-  const newAchievements = await checkAndUnlockAchievements(profile.id, {
+  const newAchievements = session.status === SessionStatus.COMPLETED ? [] : await checkAndUnlockAchievements(profile.id, {
     sessionId,
     sessionAccuracy: accuracy,
     sessionQuestions: totalQuestions,
@@ -832,8 +843,8 @@ export async function abandonPracticeSession(params: {
     throw new Error('FORBIDDEN: Session not found or unauthorized.');
   }
 
-  await prisma.quizSession.update({
-    where: { id: sessionId },
+  await prisma.quizSession.updateMany({
+    where: { id: sessionId, userId: profile.id, status: SessionStatus.ACTIVE },
     data: {
       status: SessionStatus.ABANDONED,
       completedAt: new Date(),

@@ -3,7 +3,7 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { prisma } from '../../lib/server/db';
 import { getQuestionsForPractice } from '../../lib/server/questions/service';
-import { submitPracticeAnswer } from '../../lib/server/practice/service';
+import { completePracticeSession, submitPracticeAnswer } from '../../lib/server/practice/service';
 import { OptionLabel, SessionStatus, Prisma } from '@prisma/client';
 
 type QuestionWithOptions = Prisma.QuestionGetPayload<{ include: { options: true } }>;
@@ -258,5 +258,17 @@ describe('Practice Session Security & Idempotency Regressions', () => {
       where: { id: userAId },
     });
     assert.strictEqual(refreshed.xp, 0);
+  });
+
+  test('concurrent perfect completion grants a single bonus', async () => {
+    setMockAuthUser(userAClerkId);
+    const questions = await prisma.question.findMany({take: 5});
+    assert.equal(questions.length, 5);
+    const {id: sessionId} = await prisma.quizSession.create({data:{
+      userId:userAId, totalQuestions:5, questionIds:questions.map(q=>q.id),
+      answers:{create:questions.map(q=>({userId:userAId,questionId:q.id,selectedOption:q.correctOption,isCorrect:true}))}
+    }});
+    await Promise.all([1,2,3].map(()=>completePracticeSession({sessionId,durationSeconds:60})));
+    assert.equal(await prisma.xPTransaction.count({where:{sessionId,reason:'PERFECT_SESSION_BONUS'}}),1);
   });
 });

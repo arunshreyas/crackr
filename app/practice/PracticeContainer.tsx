@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { practiceTransportFailure } from './transport';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { QuestionSubject, OptionLabel } from '@prisma/client';
@@ -179,7 +180,7 @@ export function PracticeContainer({
     setResumingSessionId(targetSessionId);
     setError(null);
 
-    const res = await getSessionByIdAction(targetSessionId);
+    const res = await getSessionByIdAction(targetSessionId).catch(practiceTransportFailure);
     setResumingSessionId(null);
 
     if (res.success && res.data) {
@@ -241,7 +242,7 @@ export function PracticeContainer({
     setAbandoningSessionId(sessId);
     setError(null);
 
-    const res = await abandonSessionAction({ sessionId: sessId });
+    const res = await abandonSessionAction({ sessionId: sessId }).catch(practiceTransportFailure);
     setAbandoningSessionId(null);
 
     if (res.success) {
@@ -275,7 +276,7 @@ export function PracticeContainer({
       topic: topic || undefined,
       difficulty: selectedDifficulty,
       questionCount,
-    });
+    }).catch(practiceTransportFailure);
 
     setLoading(false);
 
@@ -309,7 +310,7 @@ export function PracticeContainer({
       questionId: currentQuestion.id,
       selectedOption,
       timeTakenSeconds: timeTaken,
-    });
+    }).catch(practiceTransportFailure);
 
     setSubmitting(false);
 
@@ -370,7 +371,7 @@ export function PracticeContainer({
       const res = await completeSessionAction({
         sessionId,
         durationSeconds: totalDuration,
-      });
+      }).catch(practiceTransportFailure);
 
       setLoading(false);
 
@@ -414,14 +415,15 @@ export function PracticeContainer({
   const handleExitPractice = async () => {
     setScreenState('CONFIG');
     // Refresh sessions list
-    const res = await getActiveSessionsAction();
+    const res = await getActiveSessionsAction().catch(practiceTransportFailure);
+    if (!res.success) setError(res.error || 'Could not refresh sessions.');
     if (res.success && res.data) {
       setActiveSessions(res.data);
     }
   };
 
   const handleJumpToQuestion = (targetIdx: number) => {
-    if (targetIdx < 0 || targetIdx >= questions.length || targetIdx === currentIndex) return;
+    if (submitting || loading || targetIdx < 0 || targetIdx >= questions.length || targetIdx === currentIndex) return;
 
     setCurrentIndex(targetIdx);
     const targetQ = questions[targetIdx];
@@ -1390,7 +1392,8 @@ export function PracticeContainer({
             onClick={async () => {
               setScreenState('CONFIG');
               setResultsSummary(null);
-              const res = await getActiveSessionsAction();
+              const res = await getActiveSessionsAction().catch(practiceTransportFailure);
+    if (!res.success) setError(res.error || 'Could not refresh sessions.');
               if (res.success && res.data) {
                 setActiveSessions(res.data);
               }

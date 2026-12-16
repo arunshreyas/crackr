@@ -349,20 +349,20 @@ export default function Home() {
               <div className="space-y-3">
                 <div className="text-xs font-mono text-[#54e17f]">02 / Calibration</div>
                 <h3 className="text-lg font-medium text-white tracking-tight">
-                  Difficulty-Weighted XP
+                  Practice XP
                 </h3>
                 <p className="text-sm text-zinc-400 leading-relaxed">
-                  Points calibrated strictly by problem difficulty and solve efficiency.
+                  Earn XP for correct answers and perfect practice sessions.
                   Zero points for low-effort repetition.
                 </p>
                 <div className="pt-2 text-xs font-mono text-zinc-400 space-y-1">
                   <div className="flex justify-between">
-                    <span>Base question</span>
-                    <span className="text-[#54e17f]">+100 XP</span>
+                    <span>Correct answer</span>
+                    <span className="text-[#54e17f]">+20 XP</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Pace bonus (&lt;1m)</span>
-                    <span className="text-[#54e17f]">+25 XP</span>
+                    <span>Perfect session (5+ questions)</span>
+                    <span className="text-[#54e17f]">+40 XP</span>
                   </div>
                 </div>
               </div>

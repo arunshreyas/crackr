@@ -593,6 +593,10 @@ export function formatJeeContent(raw: string): string {
     formatted = formatted.replace(tokenId, rendered);
   }
 
+  if (mathHtmlCache.size >= 512) {
+    const oldest = mathHtmlCache.keys().next();
+    if (!oldest.done) mathHtmlCache.delete(oldest.value);
+  }
   mathHtmlCache.set(raw, formatted);
   return formatted;
 }
@@ -603,9 +607,15 @@ function MathRendererBase({ content, className = '', inline = false }: MathRende
   const html = useMemo(() => {
     const cached = mathHtmlCache.get(content);
     if (cached) return cached;
-    return formatJeeContent(content);
+    try {
+      return formatJeeContent(content);
+    } catch (error) {
+      console.error({ event: 'question_format_failed', type: error instanceof Error ? error.name : 'unknown' });
+      return null;
+    }
   }, [content]);
 
+  if (html === null) return <span>{content}</span>;
   if (inline) {
     return (
       <span

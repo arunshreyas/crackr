@@ -31,9 +31,11 @@ export async function submitOnboarding(data: OnboardingInput) {
     try {
       const client = await clerkClient();
       const clerkUser = await client.users.getUser(userId);
-      email = clerkUser.emailAddresses?.[0]?.emailAddress || '';
+      const primary = clerkUser.emailAddresses.find(address => address.id === clerkUser.primaryEmailAddressId);
+      email = primary?.verification?.status === 'verified' ? primary.emailAddress : '';
     } catch (e) {
-      console.warn('Could not fetch user details from Clerk client:', e);
+      console.warn({ event: 'onboarding_identity_unavailable', type: e instanceof Error ? e.name : 'unknown' });
+      return { success: false, error: 'Could not verify your account. Please retry.' };
     }
 
     // Clean and validate name & school
