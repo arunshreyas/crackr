@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { practiceTransportFailure } from './transport';
+import { transportFailure } from '@/lib/transport';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { QuestionSubject, OptionLabel } from '@prisma/client';
@@ -157,11 +157,14 @@ export function PracticeContainer({
   } | null>(null);
 
   useEffect(() => {
-    getSavedQuestionIdsAction().then((res) => {
+    let active = true;
+    getSavedQuestionIdsAction().catch(transportFailure).then((res) => {
+      if (!active) return;
       if (res.success && res.data) {
         setSavedQuestionIds(new Set(res.data));
-      }
+      } else if (!res.success) setError(res.error || "Could not load saved notes.");
     });
+    return () => { active = false; };
   }, []);
 
   const currentQuestion = questions[currentIndex];
@@ -180,7 +183,7 @@ export function PracticeContainer({
     setResumingSessionId(targetSessionId);
     setError(null);
 
-    const res = await getSessionByIdAction(targetSessionId).catch(practiceTransportFailure);
+    const res = await getSessionByIdAction(targetSessionId).catch(transportFailure);
     setResumingSessionId(null);
 
     if (res.success && res.data) {
@@ -242,7 +245,7 @@ export function PracticeContainer({
     setAbandoningSessionId(sessId);
     setError(null);
 
-    const res = await abandonSessionAction({ sessionId: sessId }).catch(practiceTransportFailure);
+    const res = await abandonSessionAction({ sessionId: sessId }).catch(transportFailure);
     setAbandoningSessionId(null);
 
     if (res.success) {
@@ -276,7 +279,7 @@ export function PracticeContainer({
       topic: topic || undefined,
       difficulty: selectedDifficulty,
       questionCount,
-    }).catch(practiceTransportFailure);
+    }).catch(transportFailure);
 
     setLoading(false);
 
@@ -310,7 +313,7 @@ export function PracticeContainer({
       questionId: currentQuestion.id,
       selectedOption,
       timeTakenSeconds: timeTaken,
-    }).catch(practiceTransportFailure);
+    }).catch(transportFailure);
 
     setSubmitting(false);
 
@@ -371,7 +374,7 @@ export function PracticeContainer({
       const res = await completeSessionAction({
         sessionId,
         durationSeconds: totalDuration,
-      }).catch(practiceTransportFailure);
+      }).catch(transportFailure);
 
       setLoading(false);
 
@@ -415,7 +418,7 @@ export function PracticeContainer({
   const handleExitPractice = async () => {
     setScreenState('CONFIG');
     // Refresh sessions list
-    const res = await getActiveSessionsAction().catch(practiceTransportFailure);
+    const res = await getActiveSessionsAction().catch(transportFailure);
     if (!res.success) setError(res.error || 'Could not refresh sessions.');
     if (res.success && res.data) {
       setActiveSessions(res.data);
@@ -1392,7 +1395,7 @@ export function PracticeContainer({
             onClick={async () => {
               setScreenState('CONFIG');
               setResultsSummary(null);
-              const res = await getActiveSessionsAction().catch(practiceTransportFailure);
+              const res = await getActiveSessionsAction().catch(transportFailure);
     if (!res.success) setError(res.error || 'Could not refresh sessions.');
               if (res.success && res.data) {
                 setActiveSessions(res.data);

@@ -1,4 +1,5 @@
 'use client';
+import { transportFailure } from '@/lib/transport';
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
@@ -23,6 +24,7 @@ interface NotesClientProps {
 type SubjectFilter = 'ALL' | QuestionSubject;
 
 export function NotesClient({ initialNotes, initialSummary }: NotesClientProps) {
+  const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState<EnrichedRevisionNote[]>(initialNotes);
   const [summary, setSummary] = useState<RevisionNotesSummary>(initialSummary);
   const [selectedSubject, setSelectedSubject] = useState<SubjectFilter>('ALL');
@@ -86,14 +88,19 @@ export function NotesClient({ initialNotes, initialSummary }: NotesClientProps) 
     const confirmed = confirm('Remove this question from your revision notes?');
     if (!confirmed) return;
 
-    // Optimistic removal
+    setError(null);
+    const result = await deleteNoteAction(noteId).catch(transportFailure);
+    if (!result.success) {
+      setError(result.error || 'Could not delete note. Retry.');
+      return;
+    }
     setNotes((prev) => prev.filter((n) => n.id !== noteId));
     setSummary((prev) => ({
       ...prev,
       totalNotes: Math.max(0, prev.totalNotes - 1),
     }));
 
-    await deleteNoteAction(noteId);
+
   };
 
   const handleNoteUpdated = (updated: EnrichedRevisionNote) => {
@@ -103,6 +110,7 @@ export function NotesClient({ initialNotes, initialSummary }: NotesClientProps) 
 
   return (
     <div className="space-y-8">
+      {error && <p role="alert" className="text-amber-300">{error}</p>}
       {/* 1. Header Banner & Metrics */}
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

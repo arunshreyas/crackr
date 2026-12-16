@@ -112,14 +112,14 @@ export async function getUserConceptAttempts(userId: string): Promise<ConceptAtt
       group.correctAttempts++;
     }
 
-    const time = ans.timeTakenSeconds ?? 45;
-    group.times.push(time);
+    const time = ans.timeTakenSeconds;
+    if (time !== null && time > 0 && Number.isFinite(time)) group.times.push(time);
 
     // Behavioral flags
-    if (!ans.isCorrect && time < 15) {
+    if (!ans.isCorrect && time !== null && time > 0 && time < 15) {
       group.fastIncorrectCount++;
     }
-    if (time > 120) {
+    if (time !== null && time > 120) {
       group.slowAttemptCount++;
     }
 
@@ -130,8 +130,8 @@ export async function getUserConceptAttempts(userId: string): Promise<ConceptAtt
     }
 
     // Difficulty breakdown
-    const diffNorm = (difficulty || 'MEDIUM').toUpperCase() as 'EASY' | 'MEDIUM' | 'HARD';
-    if (group.difficultyMap[diffNorm]) {
+    const diffNorm = difficulty?.trim().toUpperCase().replace(/^MODERATE$/, 'MEDIUM');
+    if (diffNorm === 'EASY' || diffNorm === 'MEDIUM' || diffNorm === 'HARD') {
       group.difficultyMap[diffNorm].total++;
       if (ans.isCorrect) {
         group.difficultyMap[diffNorm].correct++;

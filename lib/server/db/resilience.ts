@@ -181,6 +181,7 @@ export function toServerActionError(
     const msg = error.message;
     const publicMessages = [
       'Question not found', 'Revision note not found or unauthorized',
+      'Check your answer before saving this question.',
       'INVALID_INPUT: conceptKey is required', 'INVALID_INPUT: status must be a valid RevisionStatus',
       'INVALID_OPTION: Selected option must be A, B, C, or D.',
       'INVALID_QUESTION: Question does not belong to this practice session.',

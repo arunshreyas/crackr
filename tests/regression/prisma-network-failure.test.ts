@@ -117,10 +117,20 @@ describe('Prisma Network Failure Handling & Safe Retry Regression Tests', () => 
     }
   });
 
+  test('unanswered active practice questions cannot reveal solutions through Smart Notes', async () => {
+    setMockAuthUser(testClerkId);
+    const result = await saveNoteAction({ questionId: sampleQuestionId });
+    assert.equal(result.success, false);
+    assert.equal(result.data, undefined);
+    assert.match(result.error ?? '', /Check your answer/);
+  });
+
   // 2. Network interruption during a save
   test('2. Network interruption during save returns structured retryable error and sanitizes internal traces', async () => {
     setMockAuthUser(testClerkId);
 
+    // Only answered items or questions outside active sessions can reach note persistence.
+    const other = await prisma.question.findFirstOrThrow({ where: { id: { not: sampleQuestionId } } });
     const originalUpsert = prisma.revisionNote.upsert;
     (prisma.revisionNote as unknown as { upsert: unknown }).upsert = async () => {
       const socketErr = new Error(
@@ -132,7 +142,7 @@ describe('Prisma Network Failure Handling & Safe Retry Regression Tests', () => 
 
     try {
       const res = await saveNoteAction({
-        questionId: sampleQuestionId,
+        questionId: other.id,
         userNote: 'Crucial formula notes',
         tags: ['Formula Trap'],
       });

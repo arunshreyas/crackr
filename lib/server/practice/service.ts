@@ -209,7 +209,7 @@ export async function getPracticeSessionById(sessionId: string): Promise<ActiveS
   const orderedQuestions: ClientSafeQuestion[] = [];
   for (const qId of session.questionIds) {
     const q = qMap.get(qId);
-    if (q) {
+    if (q && q.text.trim() && q.options.length === 4 && q.options.every(o => o.text.trim())) {
       orderedQuestions.push({
         id: q.id,
         text: q.text,
@@ -381,7 +381,9 @@ export async function submitPracticeAnswer(params: {
   timeTakenSeconds?: number;
 }): Promise<AnswerSubmissionResult> {
   const { profile } = await requireAuthenticatedUser();
-  const { sessionId, questionId, selectedOption, timeTakenSeconds = 30 } = params;
+  const { sessionId, questionId, selectedOption } = params;
+  const timeTakenSeconds = Number.isSafeInteger(params.timeTakenSeconds) && (params.timeTakenSeconds ?? 0) > 0
+    ? Math.min(params.timeTakenSeconds!, 86400) : 30;
 
   if (!sessionId || typeof sessionId !== 'string' || !sessionId.trim()) {
     throw new Error('INVALID_SESSION: Valid sessionId is required.');

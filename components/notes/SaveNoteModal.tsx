@@ -1,4 +1,5 @@
 'use client';
+import { transportFailure } from '@/lib/transport';
 
 import React, { useState } from 'react';
 import { saveNoteAction } from '@/app/actions/notes';
@@ -75,7 +76,7 @@ export function SaveNoteModal({
       userNote,
       tags,
       keyTakeaway: keyTakeaway.trim() || undefined,
-    });
+    }).catch(transportFailure);
 
     setLoading(false);
 

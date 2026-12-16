@@ -73,7 +73,7 @@ export async function getProgressData(userId: string): Promise<ProgressData | nu
     where: { id: userId },
     include: {
       sessions: {
-        where: { completedAt: { not: null } },
+        where: { status: 'COMPLETED', completedAt: { not: null } },
         orderBy: { completedAt: 'desc' },
         take: 30,
       },
@@ -95,7 +95,7 @@ export async function getProgressData(userId: string): Promise<ProgressData | nu
         _count: { id: true },
       }),
       prisma.quizSession.aggregate({
-        where: { userId, completedAt: { not: null } },
+        where: { userId, status: 'COMPLETED', completedAt: { not: null } },
         _sum: { durationSeconds: true },
         _count: { id: true },
       }),

@@ -175,7 +175,7 @@ function CoordinateDiagram({ text, chapter }: { text: string; chapter: string })
   );
 }
 
-export function VisualExplanation({
+function ExplanationContent({
   question,
   keyTakeaway,
   userNote,
@@ -353,5 +353,37 @@ export function VisualExplanation({
         </div>
       )}
     </div>
+  );
+}
+
+
+class ExplanationBoundary extends React.Component<React.PropsWithChildren<{ fallback: string }>, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error({ event: 'visual_explanation_failed', type: error.name });
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <section role="alert" className="space-y-3 rounded-xl border border-white/10 p-4">
+        <p>Could not display the visual explanation.</p>
+        <MathRenderer content={this.props.fallback} />
+        <button type="button" className="underline" onClick={() => this.setState({ failed: false })}>Retry visual</button>
+      </section>
+    );
+  }
+}
+
+export function VisualExplanation(props: VisualExplanationProps) {
+  return (
+    <ExplanationBoundary key={props.question.id} fallback={props.question.explanation || props.question.text}>
+      <ExplanationContent {...props} />
+    </ExplanationBoundary>
   );
 }

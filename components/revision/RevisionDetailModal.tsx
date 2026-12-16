@@ -116,11 +116,15 @@ export function RevisionDetailModal({
     async function loadDetail() {
       // Async dispatch avoids synchronous cascading re-render in effect body
       setLoading(true);
+      setDetailData(null);
+      setActionErrorMessage(null);
+      setLastFailedStatus(null);
       setUserReflection(initialNotes);
       setActionSuccessMessage(null);
 
       try {
         const res = await getRevisionItemDetailAction(conceptKey);
+        if (isMounted && !res.success) setActionErrorMessage(res.error || 'Could not load review. Reopen to retry.');
         if (isMounted && res.success && res.data) {
           setDetailData(res.data as unknown as DetailData);
           if (res.data.incorrectQuestions.length > 0 && res.data.savedNotes.length === 0) {
@@ -130,7 +134,8 @@ export function RevisionDetailModal({
           }
         }
       } catch (err) {
-        console.error('Failed to load revision item detail', err);
+        if (isMounted) setActionErrorMessage('Connection interrupted. Reopen to retry.');
+        console.warn({ event: 'revision_detail_failed', type: err instanceof Error ? err.name : 'unknown' });
       } finally {
         if (isMounted) {
           setLoading(false);
