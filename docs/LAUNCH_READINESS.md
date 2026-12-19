@@ -132,3 +132,5 @@ This supersedes the previous branch and deployment status. Pushed `feat/pvp-comp
 Seeded 60 synthetic questions with 240 options. Both Clerk development accounts completed onboarding. The hosted two-browser battle suite passed through history with 18 screenshots. Database checks confirmed two onboarded profiles, 20 submissions, scores of 100 and 90, and a second match settled after a forfeit. Chromium logged 12 aborted requests plus the intentional offline request. The preview error log query returned no events. The Vercel CLI generated an automation token for protected preview testing.
 
 Hold production. Real inbox signup, real question content, production crash diagnosis, production migration review, hosted load and rollback remain open. The Supabase organisation displayed a usage warning. Keep the staging guard and credentials specific to this branch. No push to main or production migration.
+
+Both synthetic accounts had zero active Clerk sessions after cleanup. Signed-out requests to /dashboard returned HTTP 404 on the protected preview. Verify that response against the intended redirect before release. Temporary browser storage files were removed.
