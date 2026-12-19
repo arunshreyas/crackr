@@ -118,3 +118,9 @@ Stability branch `fix/application-stability` ends at ad30f9c. The current branch
 |7564faf|test: pin Playwright and make isolated launch checks repeatable|
 |6c0f534|test: cover invitation closure, expiry and repeat rewards and align throttle foreign key|
 |fafbb3f|docs: describe deployed-state requirements and capture two-player Clerk browser evidence|
+
+## Hosted staging follow-up
+
+Selected Vercel project `crackr`. Created a separate free Supabase project `crackr-staging` in London with Data API disabled. Applied all ten migrations to an initially empty public schema over the TLS session pooler. Prisma diff returned an empty migration. Verified transaction pooler reads and zero questions. Seven of 18 public tables had RLS enabled. Revoked public schema table and sequence grants from PUBLIC, anon and authenticated on staging and checked zero remaining table grants for those principals. These access changes are specific to staging. Review production access separately. The organisation reported a usage warning.
+
+Vercel rejected a branch override because `feat/pvp-completion` exists only locally. Preview still shares the production entries. Do not trigger a branch deployment in either linked project until isolated. Local staging connection settings are in a private file outside Git at `~/.config/crackr-staging/database.env`. Supply the Supabase CA for TLS verification in the hosted runtime. No production migration or deployment occurred.
