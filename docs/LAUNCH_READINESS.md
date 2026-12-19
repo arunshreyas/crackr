@@ -1,6 +1,12 @@
 # Crackrr launch readiness · 16 December 2026
 
-**Hold the public rollout.** The local release candidate passes the functional checks below. Keep `PVP_ENABLED` unset or false until staging verifies the real question bank, email-link signup, hosting limits, rollback and production incident evidence. No deployment, remote migration, merge or push was performed.
+**Initial assessment before production authorisation.** The local release candidate passes the functional checks below. Keep `PVP_ENABLED` unset or false until staging verifies the real question bank, email-link signup, hosting limits, rollback and production incident evidence. No deployment, remote migration, merge or push was performed.
+
+## Production follow-up for PR #2
+
+The following status supersedes the earlier pre-release hold for the core application. The owner requested release to main. Keep PvP disabled pending separate verification. Staging was paused to free the Supabase slot. Production resumed with 9,823 questions (3,098 physics, 3,003 chemistry, 3,722 maths), all with four options. Nine migrations were already present, including the original battle schema. There were no existing battles. Applied battle integrity and revision access protection, then verified an empty Prisma diff. The server role retained access and the two Supabase client roles had no direct grants on revision tables or migration history. Confirmed read access, without writing synthetic student activity. Staging will need the revision protection migration when resumed.
+
+Real inbox verification, historical crash attribution, hosted load, signed-out redirect behaviour and rollback testing remain open. No independent backup restore drill was performed. The entries below describe earlier checkpoints.
 
 ## Evidence and limits
 
