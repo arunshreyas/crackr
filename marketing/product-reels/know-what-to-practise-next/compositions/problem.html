@@ -1,0 +1,29 @@
+<template>
+  <style>
+    #root .problem-body{position:absolute;left:122px;top:325px;width:788px}
+    #root .problem-body h2{font-size:99px;line-height:.98;letter-spacing:-.068em;font-weight:900;margin:22px 0 53px}
+    #root .possibility{font-size:53px;font-weight:600;letter-spacing:-.045em;padding:30px 0;border-top:1px solid #49658c}
+    #root .possibility span{display:inline-block;margin-right:23px;color:var(--cyan)}
+  </style>
+  <div id="root" data-composition-id="problem" data-width="1080" data-height="1920">
+    <section class="scene">
+      <div class="problem-body">
+        <p class="kicker">Same score</p>
+        <h2>Different<br><span class="accent">patterns.</span></h2>
+        <p class="possibility" id="rushing"><span>•</span>Rushing?</p>
+        <p class="possibility" id="fundamentals"><span>•</span>Shaky fundamentals?</p>
+        <p class="possibility" id="difficulty"><span>•</span>Harder questions?</p>
+      </div>
+    </section>
+    <script>
+      (() => {
+        const tl=gsap.timeline({paused:true});
+        tl.from(".problem-body h2",{opacity:.5,y:15,duration:.36},0);
+        ["#rushing","#fundamentals","#difficulty"].forEach((id,i)=>{
+          tl.from(id,{opacity:0,x:23,duration:.37,ease:"power2.out"},[.18,1.42,2.98][i]);
+        });
+        window.__timelines.problem=tl;
+      })();
+    </script>
+  </div>
+</template>

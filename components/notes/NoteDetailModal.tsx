@@ -1,4 +1,5 @@
 'use client';
+import { transportFailure } from '@/lib/transport';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -34,6 +35,7 @@ export function NoteDetailModal({
   const [isEditingNote, setIsEditingNote] = useState(false);
   const [editedUserNote, setEditedUserNote] = useState('');
   const [editedTakeaway, setEditedTakeaway] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -46,13 +48,15 @@ export function NoteDetailModal({
   };
 
   const handleSaveEdit = async () => {
+    setError(null);
     setSaving(true);
     const res = await updateNoteAction(note.id, {
       userNote: editedUserNote,
       keyTakeaway: editedTakeaway,
-    });
+    }).catch(transportFailure);
     setSaving(false);
 
+    if (!res.success) setError(res.error || "Could not update note. Retry.");
     if (res.success && res.data) {
       if (onUpdated) onUpdated(res.data);
       setIsEditingNote(false);
@@ -61,10 +65,12 @@ export function NoteDetailModal({
 
   const handleDelete = async () => {
     if (!confirm('Are you sure you want to remove this smart note?')) return;
+    setError(null);
     setDeleting(true);
-    const res = await deleteNoteAction(note.id);
+    const res = await deleteNoteAction(note.id).catch(transportFailure);
     setDeleting(false);
 
+    if (!res.success) setError(res.error || "Could not update note. Retry.");
     if (res.success) {
       if (onDeleted) onDeleted(note.id);
       onClose();
@@ -133,6 +139,7 @@ export function NoteDetailModal({
 
         {/* Scrollable Content Body */}
         <div className="p-5 sm:p-6 overflow-y-auto space-y-6">
+          {error && <p role="alert" className="text-amber-300">{error}</p>}
           <VisualExplanation
             question={note.question}
             keyTakeaway={note.keyTakeaway}

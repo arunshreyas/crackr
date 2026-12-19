@@ -179,6 +179,15 @@ export function toServerActionError(
 
   if (error instanceof Error) {
     const msg = error.message;
+    const publicMessages = [
+      'Question not found', 'Revision note not found or unauthorized',
+      'Check your answer before saving this question.',
+      'INVALID_INPUT: conceptKey is required', 'INVALID_INPUT: status must be a valid RevisionStatus',
+      'INVALID_OPTION: Selected option must be A, B, C, or D.',
+      'INVALID_QUESTION: Question does not belong to this practice session.',
+      'NO_QUESTIONS_FOUND: No matching questions in question bank.',
+    ];
+    if (publicMessages.includes(msg)) return { success: false, error: msg, code: 'APP_ERROR', retryable: false };
 
     if (msg.includes('UNAUTHORIZED')) {
       return {
@@ -242,7 +251,7 @@ export function toServerActionError(
 
     return {
       success: false,
-      error: msg,
+      error: fallbackMessage,
       code: 'APP_ERROR',
       retryable: false,
     };

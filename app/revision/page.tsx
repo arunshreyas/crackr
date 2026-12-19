@@ -7,11 +7,13 @@ import { RevisionClient } from './RevisionClient';
 import { AppSidebar } from '@/components/dashboard/AppSidebar';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { redirect } from 'next/navigation';
+import type { Metadata } from 'next';
+import { noIndexMetadata } from '@/lib/seo/site';
 
-export const metadata = {
-  title: 'Smart Revision · Crackrr',
-  description: 'Revisit weak concepts and missed questions with intelligent spaced repetition for JEE preparation.',
-};
+export const metadata: Metadata = noIndexMetadata(
+  'Smart Revision',
+  'Revisit weak concepts and missed questions with intelligent spaced repetition for JEE preparation.'
+);
 
 export default async function RevisionPage() {
   let authCtx;
@@ -30,9 +32,9 @@ export default async function RevisionPage() {
   const dashboardData = await getRevisionDashboardData(authCtx.profile.id);
 
   return (
-    <div className="flex min-h-screen bg-[#080A0E] text-white">
+    <div className="flex flex-col md:flex-row min-h-screen bg-[#080A0E] text-white">
       <AppSidebar />
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
         <DashboardHeader
           name={authCtx.profile.name}
           grade={authCtx.profile.grade}

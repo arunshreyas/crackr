@@ -1,0 +1,21 @@
+<template>
+  <div id="root" data-composition-id="revise" data-width="1080" data-height="1920">
+    <section class="scene">
+      <header class="head"><p class="kicker">Smart Revision</p><h2>Find what’s due.</h2></header>
+      <div class="viewport" id="revision-window" data-layout-allow-overflow>
+        <img id="revision-scroll" data-layout-allow-overflow src="assets/ui/revision.png" alt="Smart Revision detail with priority score, reasons, and missed questions">
+      </div>
+      <p class="footer" id="revision-reason">Your practice history sets the priority.</p>
+    </section>
+    <script>
+      (() => {
+        const tl=gsap.timeline({paused:true});
+        tl.from("#revision-window",{opacity:.15,y:35,duration:.48,ease:"power3.out"},0)
+          .to("#revision-scroll",{y:-218,duration:.92,ease:"power2.inOut"},1.5)
+          .from("#revision-reason",{opacity:0,y:10,duration:.45},2.15)
+          .to("#revision-scroll",{y:-632,duration:.88,ease:"power2.inOut"},3.91);
+        window.__timelines.revise=tl;
+      })();
+    </script>
+  </div>
+</template>

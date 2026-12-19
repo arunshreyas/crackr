@@ -1,174 +1,146 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@clerk/nextjs/server';
-import { prisma } from '@/lib/server/db';
+import { getAuthenticatedUser } from '@/lib/server/auth';
+import { prisma, withDatabaseRetry } from '@/lib/server/db';
 
 export const dynamic = 'force-dynamic';
 
-// Standard syllabus curriculum map
-const DEFAULT_SYLLABUS = {
-  Physics: [
-    { id: 'phy-1', name: 'Work, Energy & Power', domain: 'Mechanics', totalQuestions: 40, weight: 12 },
-    { id: 'phy-2', name: 'Rotational Dynamics', domain: 'Mechanics', totalQuestions: 45, weight: 14 },
-    { id: 'phy-3', name: 'Electrostatics & Capacitance', domain: 'Electrodynamics', totalQuestions: 50, weight: 15 },
-    { id: 'phy-4', name: 'Current Electricity & Magnetism', domain: 'Electrodynamics', totalQuestions: 45, weight: 14 },
-    { id: 'phy-5', name: 'Thermodynamics & Kinetic Theory', domain: 'Thermal Physics', totalQuestions: 35, weight: 10 },
-    { id: 'phy-6', name: 'Wave Optics & Ray Optics', domain: 'Optics', totalQuestions: 35, weight: 12 },
-    { id: 'phy-7', name: 'Modern Physics & Nuclear', domain: 'Modern Physics', totalQuestions: 30, weight: 13 },
-  ],
-  Chemistry: [
-    { id: 'chem-1', name: 'Chemical Bonding & Molecular Structure', domain: 'Inorganic', totalQuestions: 40, weight: 12 },
-    { id: 'chem-2', name: 'Thermodynamics & Equilibrium', domain: 'Physical', totalQuestions: 50, weight: 15 },
-    { id: 'chem-3', name: 'Organic Reaction Mechanisms', domain: 'Organic', totalQuestions: 60, weight: 18 },
-    { id: 'chem-4', name: 'Coordination Compounds & d-Block', domain: 'Inorganic', totalQuestions: 35, weight: 12 },
-    { id: 'chem-5', name: 'Electrochemistry & Kinetics', domain: 'Physical', totalQuestions: 45, weight: 14 },
-    { id: 'chem-6', name: 'Aldehydes, Ketones & Amines', domain: 'Organic', totalQuestions: 45, weight: 14 },
-  ],
-  Mathematics: [
-    { id: 'math-1', name: 'Definite Integration & Differential Eq', domain: 'Calculus', totalQuestions: 55, weight: 18 },
-    { id: 'math-2', name: 'Vectors & 3D Geometry', domain: 'Geometry', totalQuestions: 45, weight: 15 },
-    { id: 'math-3', name: 'Matrices & Determinants', domain: 'Algebra', totalQuestions: 35, weight: 10 },
-    { id: 'math-4', name: 'Complex Numbers & Quadratics', domain: 'Algebra', totalQuestions: 40, weight: 12 },
-    { id: 'math-5', name: 'Probability & Combinatorics', domain: 'Discrete Math', totalQuestions: 40, weight: 12 },
-    { id: 'math-6', name: 'Conic Sections', domain: 'Coordinate Geometry', totalQuestions: 45, weight: 15 },
-  ],
-  Biology: [
-    { id: 'bio-1', name: 'Human Physiology', domain: 'Zoology', totalQuestions: 60, weight: 20 },
-    { id: 'bio-2', name: 'Genetics & Evolution', domain: 'Genetics', totalQuestions: 55, weight: 20 },
-    { id: 'bio-3', name: 'Cell Structure & Function', domain: 'Cytology', totalQuestions: 40, weight: 15 },
-    { id: 'bio-4', name: 'Plant Physiology', domain: 'Botany', totalQuestions: 45, weight: 15 },
-    { id: 'bio-5', name: 'Ecology & Environment', domain: 'Ecology', totalQuestions: 40, weight: 15 },
-  ],
-};
+function percent(n: number, d: number) {
+  return d ? Math.round((100 * n) / d) : 0;
+}
 
 export async function GET() {
   try {
-    const user = await currentUser();
-
-    let profile = null;
-    if (user) {
-      profile = await prisma.userProfile.findUnique({
-        where: { clerkId: user.id },
-      });
-    }
-
-    const answered = profile?.questionsAnswered ?? 0;
-    const correct = profile?.questionsCorrect ?? 0;
-    const dailyGoal = profile?.dailyGoal ?? 25;
-    const xp = profile?.xp ?? 0;
-    const currentStreak = profile?.currentStreak ?? 0;
-    const stream = profile?.stream ?? 'PCM';
-
-    const accuracy = answered > 0 ? Number(((correct / answered) * 100).toFixed(1)) : 0;
-
-    // Determine relevant subjects based on stream
-    const isBio = stream === 'PCB' || stream === 'PCMB';
-    const isMath = stream === 'PCM' || stream === 'PCMC' || stream === 'PCMB';
-
-    const subjectBreakdown = [
-      {
-        subject: 'Physics',
-        coveragePercent: Math.min(100, Math.round((answered * 0.4) + 55)),
-        masteryPercent: Math.min(100, Math.round(accuracy * 0.95)),
-        totalQuestionsAvailable: 280,
-        chapters: DEFAULT_SYLLABUS.Physics.map((ch, idx) => ({
-          ...ch,
-          status: idx < 3 ? 'completed' : idx === 3 ? 'in-progress' : 'queued',
-          progressPercent: idx < 3 ? 100 : idx === 3 ? 45 : 0,
-        })),
-      },
-      {
-        subject: 'Chemistry',
-        coveragePercent: Math.min(100, Math.round((answered * 0.35) + 48)),
-        masteryPercent: Math.min(100, Math.round(accuracy * 0.92)),
-        totalQuestionsAvailable: 275,
-        chapters: DEFAULT_SYLLABUS.Chemistry.map((ch, idx) => ({
-          ...ch,
-          status: idx < 2 ? 'completed' : idx === 2 ? 'in-progress' : 'queued',
-          progressPercent: idx < 2 ? 100 : idx === 2 ? 60 : 0,
-        })),
-      },
-    ];
-
-    if (isMath) {
-      subjectBreakdown.push({
-        subject: 'Mathematics',
-        coveragePercent: Math.min(100, Math.round((answered * 0.45) + 65)),
-        masteryPercent: Math.min(100, Math.round(accuracy * 1.02)),
-        totalQuestionsAvailable: 260,
-        chapters: DEFAULT_SYLLABUS.Mathematics.map((ch, idx) => ({
-          ...ch,
-          status: idx < 4 ? 'completed' : idx === 4 ? 'in-progress' : 'queued',
-          progressPercent: idx < 4 ? 100 : idx === 4 ? 30 : 0,
-        })),
-      });
-    }
-
-    if (isBio) {
-      subjectBreakdown.push({
-        subject: 'Biology',
-        coveragePercent: Math.min(100, Math.round((answered * 0.42) + 60)),
-        masteryPercent: Math.min(100, Math.round(accuracy * 0.98)),
-        totalQuestionsAvailable: 240,
-        chapters: DEFAULT_SYLLABUS.Biology.map((ch, idx) => ({
-          ...ch,
-          status: idx < 3 ? 'completed' : idx === 3 ? 'in-progress' : 'queued',
-          progressPercent: idx < 3 ? 100 : idx === 3 ? 50 : 0,
-        })),
-      });
-    }
-
-    // Overall calculation
-    const overallCoveragePercent = Math.round(
-      subjectBreakdown.reduce((sum, s) => sum + s.coveragePercent, 0) / subjectBreakdown.length
+    const ctx = await getAuthenticatedUser();
+    if (!ctx?.profile.onboardingCompleted)
+      return NextResponse.json(
+        { success: false, error: 'Sign in and complete onboarding.' },
+        { status: ctx ? 403 : 401 },
+      );
+    const {
+      id,
+      name,
+      username,
+      grade,
+      stream,
+      dailyGoal,
+      xp,
+      level,
+      currentStreak,
+      longestStreak,
+    } = ctx.profile;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const [rows, completedToday, active] = await withDatabaseRetry(() =>
+      Promise.all([
+        prisma.$queryRaw<
+          {
+            subject: string;
+            chapter: string;
+            bank: number;
+            seen: number;
+            attempts: number;
+            correct: number;
+          }[]
+        >`
+        SELECT q.subject::text, q.chapter, count(DISTINCT q.id)::int AS bank,
+          count(DISTINCT a."questionId")::int AS seen, count(a.id)::int AS attempts,
+          count(a.id) FILTER (WHERE a."isCorrect")::int AS correct
+        FROM "Question" q LEFT JOIN "QuizAnswer" a ON a."questionId"=q.id AND a."userId"=${id}
+        GROUP BY q.subject,q.chapter ORDER BY q.subject,q.chapter`,
+        prisma.quizAnswer.count({
+          where: { userId: id, createdAt: { gte: today } },
+        }),
+        prisma.quizSession.findFirst({
+          where: { userId: id, status: 'ACTIVE' },
+          orderBy: { lastActivityAt: 'desc' },
+          select: {
+            id: true,
+            subject: true,
+            chapter: true,
+            totalQuestions: true,
+            _count: { select: { answers: true } },
+          },
+        }),
+      ]),
     );
-
-    const overallMasteryPercent = Math.round(
-      subjectBreakdown.reduce((sum, s) => sum + s.masteryPercent, 0) / subjectBreakdown.length
-    );
-
-    return NextResponse.json({
-      success: true,
-      profile: {
-        id: profile?.id ?? null,
-        name: profile?.name ?? (user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() : 'Alex'),
-        username: profile?.username ?? (user?.username || 'alex_2026'),
-        grade: profile?.grade ?? 'Class 12',
-        stream,
-        exam: 'JEE Main',
-        dailyGoal,
-        xp,
-        level: Math.max(1, Math.floor(xp / 500) + 1),
-        currentStreak,
-        longestStreak: profile?.longestStreak ?? 7,
-      },
-      coverage: {
-        overallCoveragePercent,
-        overallMasteryPercent,
-        questionsAnswered: answered,
-        questionsCorrect: correct,
-        accuracyPercent: accuracy,
-        dailyGoalProgress: {
-          target: dailyGoal,
-          completedToday: Math.min(dailyGoal, answered % dailyGoal || 14),
-          percent: Math.round(((Math.min(dailyGoal, answered % dailyGoal || 14)) / dailyGoal) * 100),
-        },
-        subjects: subjectBreakdown,
-        activeDrill: {
-          id: 'phy-1',
-          subject: 'Physics',
-          topic: 'Work, Energy & Power',
-          domain: 'Mechanics',
-          questionsTotal: 10,
-          questionsCompleted: 3,
-          timeRemainingMin: 12,
-        },
-      },
+    function sum(
+      items: typeof rows,
+      key: 'bank' | 'seen' | 'attempts' | 'correct',
+    ) {
+      return items.reduce((n, r) => n + r[key], 0);
+    }
+    const subjects = [...new Set(rows.map((r) => r.subject))].map((subject) => {
+      const items = rows.filter((r) => r.subject === subject);
+      return {
+        subject: subject[0] + subject.slice(1).toLowerCase(),
+        totalQuestionsAvailable: sum(items, 'bank'),
+        coveragePercent: percent(sum(items, 'seen'), sum(items, 'bank')),
+        masteryPercent: percent(sum(items, 'correct'), sum(items, 'attempts')),
+        chapters: items.map((r) => ({
+          id: subject + '::' + r.chapter,
+          name: r.chapter,
+          domain: subject,
+          totalQuestions: r.bank,
+          weight: percent(r.bank, sum(items, 'bank')),
+          status:
+            r.seen === r.bank ? 'completed' : r.seen ? 'in-progress' : 'queued',
+          progressPercent: percent(r.seen, r.bank),
+        })),
+      };
     });
+    const answered = sum(rows, 'attempts'),
+      correct = sum(rows, 'correct');
+    return NextResponse.json(
+      {
+        success: true,
+        profile: {
+          id,
+          name,
+          username,
+          grade,
+          stream,
+          exam: 'JEE Main',
+          dailyGoal,
+          xp,
+          level,
+          currentStreak,
+          longestStreak,
+        },
+        coverage: {
+          overallCoveragePercent: percent(sum(rows, 'seen'), sum(rows, 'bank')),
+          overallMasteryPercent: percent(correct, answered),
+          questionsAnswered: answered,
+          questionsCorrect: correct,
+          accuracyPercent: percent(correct, answered),
+          dailyGoalProgress: {
+            target: dailyGoal,
+            completedToday,
+            percent: Math.min(100, percent(completedToday, dailyGoal)),
+          },
+          subjects,
+          activeDrill: active
+            ? {
+                id: active.id,
+                subject: active.subject,
+                topic: active.chapter,
+                domain: active.subject,
+                questionsTotal: active.totalQuestions,
+                questionsCompleted: active._count.answers,
+                timeRemainingMin: null,
+              }
+            : null,
+        },
+      },
+      { headers: { 'Cache-Control': 'private, no-store' } },
+    );
   } catch (error) {
-    console.error('Error in /api/coverage GET:', error);
+    console.error({
+      event: 'coverage_failed',
+      type: error instanceof Error ? error.name : 'unknown',
+    });
     return NextResponse.json(
       { success: false, error: 'Failed to compute coverage metrics' },
-      { status: 500 }
+      { status: 503 },
     );
   }
 }
@@ -177,8 +149,9 @@ export async function POST() {
   return NextResponse.json(
     {
       success: false,
-      error: 'Method Not Allowed. Direct practice and stat mutations are disabled. Use authenticated practice actions instead.',
+      error:
+        'Method Not Allowed. Direct practice and stat mutations are disabled. Use authenticated practice actions instead.',
     },
-    { status: 405 }
+    { status: 405 },
   );
 }

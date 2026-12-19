@@ -6,6 +6,7 @@ const isPublicRoute = createRouteMatcher([
   '/terms(.*)',
   '/sitemap.xml',
   '/robots.txt',
+  '/opengraph-image(.*)',
   '/sign-in(.*)',
   '/sign-up(.*)',
   '/api/webhook(.*)',

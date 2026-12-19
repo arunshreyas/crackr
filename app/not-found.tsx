@@ -15,16 +15,16 @@ export default function NotFound() {
         </div>
         <div className="flex items-center justify-center gap-3 pt-2">
           <Link
-            href="/dashboard"
+            href="/"
             className="px-5 py-2.5 rounded-xl bg-[#FF9D50] hover:bg-[#FFAA66] text-[#080A0E] text-xs font-semibold transition-all"
           >
-            Go to Dashboard
+            Back to Home
           </Link>
           <Link
-            href="/"
+            href="/sign-in"
             className="px-5 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-300 text-xs font-medium transition-all"
           >
-            Home
+            Log in
           </Link>
         </div>
       </div>

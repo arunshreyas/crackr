@@ -1,211 +1,58 @@
-"use client";
+import React from 'react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { constructMetadata } from '@/lib/seo/site';
+import {
+  getWebSiteSchema,
+  getOrganizationSchema,
+  getSoftwareApplicationSchema,
+  getFaqSchema,
+} from '@/lib/seo/schema';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { LandingNavbar } from '@/components/landing/LandingNavbar';
+import { LandingHeroBackground } from '@/components/landing/LandingHeroBackground';
+import { InteractivePracticePreview } from '@/components/landing/InteractivePracticePreview';
+import { FaqSection, landingFaqs } from '@/components/landing/FaqSection';
 
-import React, { useState } from "react";
-import dynamic from "next/dynamic";
-import Link from "next/link";
-import { useAuth, UserButton } from "@clerk/nextjs";
-
-const PlasmaWave = dynamic(
-  () => import("@/components/PlasmaWave/PlasmaWave"),
-  { ssr: false }
-);
+export const metadata: Metadata = constructMetadata({
+  path: '/',
+});
 
 export default function Home() {
-  const { isSignedIn, isLoaded } = useAuth();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [selectedOption, setSelectedOption] = useState<string>("B");
-  const [markedForReview, setMarkedForReview] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-
-  const options = [
-    { id: "A", text: "16 J" },
-    { id: "B", text: "28 J" },
-    { id: "C", text: "-50 J" },
-    { id: "D", text: "-40 J" },
+  const structuredData = [
+    getOrganizationSchema(),
+    getWebSiteSchema(),
+    getSoftwareApplicationSchema(),
+    getFaqSchema(landingFaqs),
   ];
 
   return (
     <div className="min-h-screen bg-[#080a0e] text-[#f1f5f9] flex flex-col font-sans selection:bg-[#ff9e4f]/25 selection:text-white relative">
+      {/* Structured Data (JSON-LD) */}
+      <JsonLd data={structuredData} />
+
       {/* Floating Quiet Navbar */}
-      <header className="fixed top-5 inset-x-0 mx-auto z-50 w-[92%] max-w-4xl transition-all">
-        <div className="rounded-full bg-[#0c0e14]/80 backdrop-blur-xl border border-white/[0.08] shadow-xl shadow-black/50 px-5 sm:px-6 h-12 flex items-center justify-between">
-          {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-1.5 group">
-            <span className="font-semibold text-base tracking-tight text-white flex items-center group-hover:text-[#ff9e4f] transition-colors">
-              crackrr<span className="text-[#ff9e4f] ml-0.5">•</span>
-            </span>
-          </Link>
-
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-8 text-xs sm:text-sm text-zinc-400 font-normal">
-            <a
-              href="#practice"
-              className="hover:text-white transition-colors duration-150"
-            >
-              Practice
-            </a>
-            <a
-              href="#how-it-works"
-              className="hover:text-white transition-colors duration-150"
-            >
-              How it works
-            </a>
-            <a
-              href="#features"
-              className="hover:text-white transition-colors duration-150"
-            >
-              Features
-            </a>
-          </nav>
-
-          {/* Desktop Actions */}
-          <div className="hidden md:flex items-center gap-4">
-            {isLoaded && isSignedIn ? (
-              <>
-                <Link
-                  href="/dashboard"
-                  className="inline-flex items-center justify-center gap-1 text-xs sm:text-sm font-medium px-4 py-1.5 rounded-full bg-[#ff9e4f] text-[#080a0e] hover:bg-[#ffaa66] transition-all"
-                >
-                  <span>Dashboard</span>
-                  <span className="text-xs">→</span>
-                </Link>
-                <UserButton />
-              </>
-            ) : (
-              <>
-                <Link
-                  href="/sign-in"
-                  className="text-xs sm:text-sm text-zinc-400 hover:text-white transition-colors"
-                >
-                  Log in
-                </Link>
-                <Link
-                  href="/sign-up"
-                  className="inline-flex items-center justify-center gap-1 text-xs sm:text-sm font-medium px-4 py-1.5 rounded-full bg-[#ff9e4f] text-[#080a0e] hover:bg-[#ffaa66] transition-all"
-                >
-                  <span>Get started</span>
-                  <span className="text-xs">→</span>
-                </Link>
-              </>
-            )}
-          </div>
-
-          {/* Mobile Menu Button */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-1 text-zinc-400 hover:text-white rounded-full focus:outline-none"
-            aria-label="Toggle Menu"
-          >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              {mobileMenuOpen ? (
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="1.5"
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              ) : (
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="1.5"
-                  d="M4 6h16M4 12h16M4 18h16"
-                />
-              )}
-            </svg>
-          </button>
-        </div>
-
-        {/* Mobile Dropdown */}
-        {mobileMenuOpen && (
-          <div className="md:hidden mt-2 rounded-2xl border border-white/[0.08] bg-[#0c0e14]/95 backdrop-blur-2xl p-5 space-y-3 shadow-2xl">
-            <a
-              href="#practice"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm text-zinc-300 hover:text-white py-1"
-            >
-              Practice
-            </a>
-            <a
-              href="#how-it-works"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm text-zinc-300 hover:text-white py-1"
-            >
-              How it works
-            </a>
-            <a
-              href="#features"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm text-zinc-300 hover:text-white py-1"
-            >
-              Features
-            </a>
-            <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between">
-              {isLoaded && isSignedIn ? (
-                <>
-                  <Link
-                    href="/dashboard"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="text-xs font-semibold py-1.5 px-4 rounded-full bg-[#ff9e4f] text-[#080a0e]"
-                  >
-                    Dashboard →
-                  </Link>
-                  <UserButton />
-                </>
-              ) : (
-                <>
-                  <Link
-                    href="/sign-in"
-                    className="text-sm text-zinc-400 hover:text-white"
-                  >
-                    Log in
-                  </Link>
-                  <Link
-                    href="/sign-up"
-                    className="text-xs font-semibold py-1.5 px-4 rounded-full bg-[#ff9e4f] text-[#080a0e]"
-                  >
-                    Get started →
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-      </header>
+      <LandingNavbar />
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col">
         {/* HERO SECTION */}
-        <section className="relative pt-36 sm:pt-44 pb-24 px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center isolate overflow-hidden">
+        <section
+          aria-labelledby="hero-heading"
+          className="relative pt-36 sm:pt-44 pb-24 px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center isolate overflow-hidden"
+        >
           {/* Animated WebGL PlasmaWave Background */}
-          <div className="absolute top-12 left-1/2 -translate-x-1/2 w-full max-w-5xl h-[560px] overflow-hidden pointer-events-none z-0 opacity-85">
-            <PlasmaWave
-              colors={["#FF9E4F", "#16CFD9"]}
-              speed1={0.04}
-              speed2={0.04}
-              focalLength={0.9}
-              bend1={0.8}
-              bend2={0.4}
-              dir2={1.0}
-              rotationDeg={0}
-              yOffset={-40}
-            />
-            {/* Top & Bottom Vignette Mask */}
-            <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#080a0e] via-[#080a0e]/60 to-transparent pointer-events-none" />
-            <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#080a0e] via-[#080a0e]/80 to-transparent pointer-events-none" />
-          </div>
+          <LandingHeroBackground />
 
           {/* Foreground Hero Content */}
           <div className="relative z-10 flex flex-col items-center w-full max-w-3xl mx-auto">
             {/* Headline */}
-            <h1 className="text-5xl sm:text-7xl md:text-8xl font-black tracking-tight text-white leading-[1.04]">
+            <h1
+              id="hero-heading"
+              className="text-5xl sm:text-7xl md:text-8xl font-black tracking-tight text-white leading-[1.04]"
+            >
               Practice smarter. <br />
-              Get better.{" "}
+              Get better.{' '}
               <span className="bg-gradient-to-r from-[#ff9e4f] via-[#16cfd9] to-[#54e17f] bg-clip-text text-transparent">
                 Faster.
               </span>
@@ -213,23 +60,13 @@ export default function Home() {
 
             {/* Action CTAs */}
             <div className="mt-10 flex flex-col sm:flex-row items-center gap-3">
-              {isLoaded && isSignedIn ? (
-                <Link
-                  href="/dashboard"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-6 py-3 rounded-full bg-[#ff9e4f] hover:bg-[#ffaa66] text-[#080a0e] font-semibold text-sm shadow-[0_4px_24px_rgba(255,158,79,0.35)] transition-all"
-                >
-                  <span>Go to Dashboard</span>
-                  <span className="text-sm">→</span>
-                </Link>
-              ) : (
-                <Link
-                  href="/sign-up"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-6 py-3 rounded-full bg-[#ff9e4f] hover:bg-[#ffaa66] text-[#080a0e] font-semibold text-sm shadow-[0_4px_24px_rgba(255,158,79,0.35)] transition-all"
-                >
-                  <span>Start practicing</span>
-                  <span className="text-sm">→</span>
-                </Link>
-              )}
+              <Link
+                href="/sign-up"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-6 py-3 rounded-full bg-[#ff9e4f] hover:bg-[#ffaa66] text-[#080a0e] font-semibold text-sm shadow-[0_4px_24px_rgba(255,158,79,0.35)] transition-all"
+              >
+                <span>Start practicing</span>
+                <span className="text-sm">→</span>
+              </Link>
               <a
                 href="#how-it-works"
                 className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-3 rounded-full bg-[#12161f]/80 hover:bg-[#181d28] border border-white/[0.08] text-zinc-300 hover:text-white text-sm font-medium transition-all"
@@ -247,9 +84,9 @@ export default function Home() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/[0.06]">
                 <div>
                   <div className="flex items-center gap-2.5">
-                    <h2 className="text-lg sm:text-xl font-medium text-white tracking-tight">
+                    <div className="text-lg sm:text-xl font-medium text-white tracking-tight">
                       Good evening, Alex
-                    </h2>
+                    </div>
                     <span className="text-[11px] font-mono text-[#fff9d9] bg-white/[0.05] px-2 py-0.5 rounded border border-white/[0.08]">
                       Level 3
                     </span>
@@ -285,12 +122,14 @@ export default function Home() {
                   <div>
                     <div className="flex items-center justify-between text-xs text-zinc-400 mb-2">
                       <span>Active Practice Drill</span>
-                      <span className="text-[#16cfd9] font-mono text-[11px]">Physics · Mechanics</span>
+                      <span className="text-[#16cfd9] font-mono text-[11px]">
+                        Physics · Mechanics
+                      </span>
                     </div>
 
-                    <h3 className="text-base font-medium text-white tracking-tight">
+                    <div className="text-base font-medium text-white tracking-tight">
                       Work, Energy & Power
-                    </h3>
+                    </div>
                     <p className="text-xs text-zinc-400 mt-1">
                       10 questions · 3 completed (est. 12 min remaining)
                     </p>
@@ -310,9 +149,12 @@ export default function Home() {
                     <span className="text-xs text-zinc-400 font-mono">
                       Question 4 queued
                     </span>
-                    <button className="px-4 py-1.5 rounded-full bg-[#ff9e4f] hover:bg-[#ffaa66] text-[#080a0e] text-xs font-semibold transition-colors">
+                    <Link
+                      href="/sign-up"
+                      className="px-4 py-1.5 rounded-full bg-[#ff9e4f] hover:bg-[#ffaa66] text-[#080a0e] text-xs font-semibold transition-colors"
+                    >
                       Resume session →
-                    </button>
+                    </Link>
                   </div>
                 </div>
 
@@ -369,12 +211,19 @@ export default function Home() {
           </div>
         </section>
 
-        {/* SECTION 1: HOW IT WORKS (EDITORIAL, NO TEMPLATE CARDS) */}
-        <section id="how-it-works" className="py-28 px-4 sm:px-6 lg:px-8 border-t border-white/[0.06]">
+        {/* SECTION 1: HOW IT WORKS */}
+        <section
+          id="how-it-works"
+          aria-labelledby="how-it-works-heading"
+          className="py-28 px-4 sm:px-6 lg:px-8 border-t border-white/[0.06]"
+        >
           <div className="max-w-4xl mx-auto">
             {/* Section Header */}
             <div className="max-w-xl mb-16">
-              <h2 className="text-3xl sm:text-4xl font-medium text-white tracking-tight">
+              <h2
+                id="how-it-works-heading"
+                className="text-3xl sm:text-4xl font-medium text-white tracking-tight"
+              >
                 Engineered for deliberate practice.
               </h2>
               <p className="mt-3 text-base text-zinc-400 font-normal leading-relaxed">
@@ -383,7 +232,7 @@ export default function Home() {
               </p>
             </div>
 
-            {/* 3 Direct Content Columns without boxy template containers */}
+            {/* 3 Direct Content Columns */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8">
               <div className="space-y-3">
                 <span className="text-xs font-mono text-[#54e17f] block font-medium">
@@ -429,11 +278,18 @@ export default function Home() {
         </section>
 
         {/* SECTION 2: WORKSPACE ENVIRONMENT */}
-        <section id="practice" className="py-28 px-4 sm:px-6 lg:px-8 border-t border-white/[0.06] bg-[#07090d]">
+        <section
+          id="practice"
+          aria-labelledby="practice-heading"
+          className="py-28 px-4 sm:px-6 lg:px-8 border-t border-white/[0.06] bg-[#07090d]"
+        >
           <div className="max-w-4xl mx-auto">
             {/* Section Header */}
             <div className="max-w-xl mb-14">
-              <h2 className="text-3xl sm:text-4xl font-medium text-white tracking-tight">
+              <h2
+                id="practice-heading"
+                className="text-3xl sm:text-4xl font-medium text-white tracking-tight"
+              >
                 Distraction-free problem solving.
               </h2>
               <p className="mt-3 text-base text-zinc-400 leading-relaxed">
@@ -442,113 +298,23 @@ export default function Home() {
             </div>
 
             {/* Interactive Question Workspace UI */}
-            <div className="rounded-xl border border-white/[0.08] bg-[#0c0e14] shadow-2xl overflow-hidden">
-              {/* Question Header */}
-              <div className="px-6 py-4 border-b border-white/[0.06] flex items-center justify-between text-xs">
-                <div className="text-zinc-400 font-mono">
-                  <span className="text-white font-medium">Physics</span> · Work, Energy & Power
-                </div>
-                <div className="flex items-center gap-4 text-zinc-400 font-mono">
-                  <span>Question 4 of 20</span>
-                  <button className="text-zinc-400 hover:text-white transition-colors">
-                    Flag question
-                  </button>
-                </div>
-              </div>
-
-              {/* Problem Statement & Options */}
-              <div className="p-6 sm:p-8 space-y-6">
-                <div>
-                  <div className="text-xs font-mono text-zinc-400 mb-2">
-                    Problem
-                  </div>
-                  <p className="text-base sm:text-lg text-zinc-100 font-normal leading-relaxed">
-                    A particle of mass 2 kg moves along the x-axis under the
-                    influence of a conservative force field where the potential
-                    energy is given by{" "}
-                    <span className="font-mono text-[#16cfd9] bg-white/[0.04] px-2 py-0.5 rounded">
-                      U(x) = -3x² - 6x + 2
-                    </span>
-                    . What is the work done by the force as the particle moves
-                    from <span className="font-mono text-[#16cfd9]">x = -1 m</span> to{" "}
-                    <span className="font-mono text-[#16cfd9]">x = 3 m</span>?
-                  </p>
-                </div>
-
-                {/* Multiple Choice Options */}
-                <div className="space-y-2.5 pt-1">
-                  {options.map((option) => {
-                    const isSelected = selectedOption === option.id;
-                    return (
-                      <div
-                        key={option.id}
-                        onClick={() => setSelectedOption(option.id)}
-                        className={`px-4 py-3 rounded-lg border cursor-pointer transition-all flex items-center justify-between ${
-                          isSelected
-                            ? "bg-white/[0.04] border-[#ff9e4f] text-white"
-                            : "bg-[#090b10] border-white/[0.06] hover:border-white/[0.15] text-zinc-300"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <span
-                            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-mono font-medium ${
-                              isSelected
-                                ? "bg-[#ff9e4f] text-[#080a0e]"
-                                : "bg-white/[0.06] text-zinc-400"
-                            }`}
-                          >
-                            {option.id}
-                          </span>
-                          <span className="text-sm font-medium">{option.text}</span>
-                        </div>
-                        {isSelected && (
-                          <span className="text-[11px] font-mono text-[#ff9e4f]">
-                            Selected
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Workspace Footer */}
-                <div className="pt-4 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-                  <label className="flex items-center gap-2 text-zinc-400 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={markedForReview}
-                      onChange={(e) => setMarkedForReview(e.target.checked)}
-                      className="rounded border-white/[0.1] bg-[#090b10] text-[#ff9e4f] focus:ring-0"
-                    />
-                    <span>Mark for review</span>
-                  </label>
-
-                  <div className="hidden md:flex items-center gap-3 font-mono text-zinc-400">
-                    <span>[1-4] Select</span>
-                    <span>·</span>
-                    <span>[J/K] Navigate</span>
-                    <span>·</span>
-                    <span>[Enter] Submit</span>
-                  </div>
-
-                  <button
-                    onClick={() => setSubmitted(true)}
-                    className="w-full sm:w-auto px-5 py-2 rounded-full bg-[#ff9e4f] hover:bg-[#ffaa66] text-[#080a0e] font-semibold transition-colors"
-                  >
-                    {submitted ? "Submitted ✓" : "Submit answer →"}
-                  </button>
-                </div>
-              </div>
-            </div>
+            <InteractivePracticePreview />
           </div>
         </section>
 
         {/* SECTION 3: MOMENTUM & DISCIPLINE */}
-        <section id="features" className="py-28 px-4 sm:px-6 lg:px-8 border-t border-white/[0.06]">
+        <section
+          id="features"
+          aria-labelledby="features-heading"
+          className="py-28 px-4 sm:px-6 lg:px-8 border-t border-white/[0.06]"
+        >
           <div className="max-w-4xl mx-auto">
             {/* Header */}
             <div className="max-w-xl mb-16">
-              <h2 className="text-3xl sm:text-4xl font-medium text-white tracking-tight">
+              <h2
+                id="features-heading"
+                className="text-3xl sm:text-4xl font-medium text-white tracking-tight"
+              >
                 Consistency over vanity metrics.
               </h2>
               <p className="mt-3 text-base text-zinc-400 font-normal leading-relaxed">
@@ -569,7 +335,7 @@ export default function Home() {
                   and let routine drive retention over months.
                 </p>
                 <div className="flex gap-1 pt-2">
-                  {["M", "T", "W", "T", "F", "S", "S"].map((day, idx) => (
+                  {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, idx) => (
                     <div
                       key={idx}
                       className="w-7 h-7 rounded bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-[10px] font-mono text-[#ff9e4f] font-medium"
@@ -583,20 +349,20 @@ export default function Home() {
               <div className="space-y-3">
                 <div className="text-xs font-mono text-[#54e17f]">02 / Calibration</div>
                 <h3 className="text-lg font-medium text-white tracking-tight">
-                  Difficulty-Weighted XP
+                  Practice XP
                 </h3>
                 <p className="text-sm text-zinc-400 leading-relaxed">
-                  Points calibrated strictly by problem difficulty and solve efficiency.
+                  Earn XP for correct answers and perfect practice sessions.
                   Zero points for low-effort repetition.
                 </p>
                 <div className="pt-2 text-xs font-mono text-zinc-400 space-y-1">
                   <div className="flex justify-between">
-                    <span>Base question</span>
-                    <span className="text-[#54e17f]">+100 XP</span>
+                    <span>Correct answer</span>
+                    <span className="text-[#54e17f]">+20 XP</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Pace bonus (&lt;1m)</span>
-                    <span className="text-[#54e17f]">+25 XP</span>
+                    <span>Perfect session (5+ questions)</span>
+                    <span className="text-[#54e17f]">+40 XP</span>
                   </div>
                 </div>
               </div>
@@ -618,33 +384,33 @@ export default function Home() {
           </div>
         </section>
 
+        {/* SECTION 4: FAQ */}
+        <FaqSection />
+
         {/* FINAL CTA SECTION */}
-        <section id="get-started" className="py-24 sm:py-28 px-4 sm:px-6 lg:px-8 border-t border-white/[0.06] text-center">
+        <section
+          id="get-started"
+          aria-labelledby="cta-heading"
+          className="py-24 sm:py-28 px-4 sm:px-6 lg:px-8 border-t border-white/[0.06] text-center"
+        >
           <div className="max-w-xl mx-auto space-y-6">
-            <h2 className="text-4xl sm:text-5xl font-medium text-white tracking-tight">
+            <h2
+              id="cta-heading"
+              className="text-4xl sm:text-5xl font-medium text-white tracking-tight"
+            >
               Ready to start practicing?
             </h2>
             <p className="text-base text-zinc-400 leading-relaxed">
               Build consistency, isolate weak points, and get better every day.
             </p>
             <div className="pt-2">
-              {isLoaded && isSignedIn ? (
-                <Link
-                  href="/dashboard"
-                  className="inline-flex items-center justify-center gap-1.5 px-7 py-3.5 rounded-full bg-[#ff9e4f] hover:bg-[#ffaa66] text-[#080a0e] font-semibold text-sm transition-all"
-                >
-                  <span>Go to Dashboard</span>
-                  <span>→</span>
-                </Link>
-              ) : (
-                <Link
-                  href="/sign-up"
-                  className="inline-flex items-center justify-center gap-1.5 px-7 py-3.5 rounded-full bg-[#ff9e4f] hover:bg-[#ffaa66] text-[#080a0e] font-semibold text-sm transition-all"
-                >
-                  <span>Start practicing free</span>
-                  <span>→</span>
-                </Link>
-              )}
+              <Link
+                href="/sign-up"
+                className="inline-flex items-center justify-center gap-1.5 px-7 py-3.5 rounded-full bg-[#ff9e4f] hover:bg-[#ffaa66] text-[#080a0e] font-semibold text-sm transition-all"
+              >
+                <span>Start practicing free</span>
+                <span>→</span>
+              </Link>
             </div>
           </div>
         </section>
@@ -657,10 +423,10 @@ export default function Home() {
             <span className="font-semibold text-white tracking-tight text-sm">
               crackrr<span className="text-[#ff9e4f]">•</span>
             </span>
-            <span className="text-zinc-500">© 2026 Crackrr Inc.</span>
+            <span className="text-zinc-500">© 2026 Crackrr Inc. All rights reserved.</span>
           </div>
 
-          <div className="flex items-center gap-6">
+          <nav aria-label="Footer Navigation" className="flex items-center gap-6">
             <a href="#practice" className="hover:text-white transition-colors">
               Practice
             </a>
@@ -670,13 +436,16 @@ export default function Home() {
             <a href="#features" className="hover:text-white transition-colors">
               Features
             </a>
+            <a href="#faq" className="hover:text-white transition-colors">
+              FAQ
+            </a>
             <Link href="/privacy" className="hover:text-white transition-colors">
               Privacy
             </Link>
             <Link href="/terms" className="hover:text-white transition-colors">
               Terms
             </Link>
-          </div>
+          </nav>
         </div>
       </footer>
     </div>

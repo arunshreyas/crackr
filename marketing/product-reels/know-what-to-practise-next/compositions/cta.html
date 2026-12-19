@@ -1,0 +1,30 @@
+<template>
+  <style>
+    #root .cta-body{position:absolute;left:122px;top:479px;width:788px;text-align:center}
+    #root .wordmark{font-weight:900;font-size:83px;line-height:1;letter-spacing:-.082em;margin-bottom:56px}
+    #root .wordmark b{color:var(--cyan);margin-left:8px}
+    #root .cta-claim{font-size:70px;font-weight:900;letter-spacing:-.058em;line-height:1.01}
+    #root .brand-line{color:var(--lime);font-size:54px;line-height:1.05;font-weight:600;letter-spacing:-.04em;margin:32px 0 33px}
+    #root .cta-link{display:inline-block;background:#dce8ff;color:#0b1930;border-radius:60px;font-size:35px;font-weight:600;padding:16px 34px}
+  </style>
+  <div id="root" data-composition-id="cta" data-width="1080" data-height="1920">
+    <section class="scene">
+      <div class="cta-body">
+        <p class="wordmark">crackrr<b>•</b></p>
+        <h2 class="cta-claim">Stop guessing what<br>to study next.</h2>
+        <p class="brand-line">Start cracking today.</p>
+        <p class="cta-link">Link in bio</p>
+      </div>
+    </section>
+    <script>
+      (() => {
+        const tl=gsap.timeline({paused:true});
+        tl.from(".cta-claim",{opacity:.3,y:25,duration:.43,ease:"power3.out"},0)
+          .from(".wordmark",{opacity:0,y:15,duration:.4,ease:"power3.out"},.25)
+          .from(".brand-line",{opacity:0,y:13,duration:.37},1.19)
+          .from(".cta-link",{opacity:0,y:12,duration:.38},1.7);
+        window.__timelines.cta=tl;
+      })();
+    </script>
+  </div>
+</template>

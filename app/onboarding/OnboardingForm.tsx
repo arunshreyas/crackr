@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { transportFailure } from '@/lib/transport';
 import { submitOnboarding } from '@/app/actions/onboarding';
 import { Stream } from '@prisma/client';
 
@@ -66,7 +67,7 @@ export function OnboardingForm({
         stream,
         dailyGoal,
         preferredDifficulty,
-      });
+      }).catch(transportFailure);
 
       if (res.success) {
         router.push('/dashboard');

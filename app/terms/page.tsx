@@ -1,20 +1,31 @@
+import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { constructMetadata } from '@/lib/seo/site';
+import { getBreadcrumbSchema } from '@/lib/seo/schema';
+import { JsonLd } from '@/components/seo/JsonLd';
 
-export const metadata: Metadata = {
-  title: 'Terms of Service — Crackrr',
-  description: 'Terms and conditions governing the use of Crackrr practice platform.',
-};
+export const metadata: Metadata = constructMetadata({
+  title: 'Terms of Service',
+  description:
+    'Terms and conditions governing the use of the Crackrr JEE practice and diagnostic platform.',
+  path: '/terms',
+});
 
 export default function TermsOfServicePage() {
   const lastUpdated = 'October 3, 2026';
+  const breadcrumbSchema = getBreadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Terms of Service', path: '/terms' },
+  ]);
 
   return (
     <div className="min-h-screen bg-[#080A0E] text-zinc-100 flex flex-col justify-between py-12 px-4 sm:px-6 lg:px-8">
+      <JsonLd data={breadcrumbSchema} />
       <div className="max-w-3xl mx-auto w-full">
         {/* Header Navigation */}
         <header className="flex items-center justify-between pb-8 mb-8 border-b border-white/[0.08]">
-          <Link href="/" className="inline-flex items-center gap-1.5 group">
+          <Link href="/" className="inline-flex items-center gap-1.5 group" aria-label="Crackrr Home">
             <span className="text-xl font-bold tracking-tight text-white group-hover:text-[#FF9D50] transition-colors">
               crackrr<span className="text-[#FF9D50]">•</span>
             </span>
@@ -27,6 +38,21 @@ export default function TermsOfServicePage() {
           </Link>
         </header>
 
+        {/* Breadcrumb Navigation for SEO & Accessibility */}
+        <nav aria-label="Breadcrumb" className="mb-6 text-xs text-zinc-500">
+          <ol className="flex items-center space-x-2">
+            <li>
+              <Link href="/" className="hover:text-zinc-300 transition-colors">
+                Home
+              </Link>
+            </li>
+            <li>/</li>
+            <li className="text-zinc-300 font-medium" aria-current="page">
+              Terms of Service
+            </li>
+          </ol>
+        </nav>
+
         {/* Content */}
         <main className="space-y-8 text-sm text-zinc-300 leading-relaxed">
           <div>
@@ -37,7 +63,7 @@ export default function TermsOfServicePage() {
           <section className="space-y-3">
             <h2 className="text-base font-semibold text-white">1. Acceptance of Terms</h2>
             <p>
-              By creating an account or accessing the Crackrr platform (&quot;Service&quot;), you agree to be bound by these Terms of Service (&quot;Terms&quot;). If you do not agree to these Terms, please do not use the Service.
+              By creating an account or accessing the Crackrr platform (&quot;Service&quot;), you agree to be bound by these Terms of Service (&quot;Terms&quot;). Your privacy and data rights are also protected under our <Link href="/privacy" className="text-[#FF9D50] hover:underline">Privacy Policy</Link>. If you do not agree to these Terms, please do not use the Service.
             </p>
           </section>
 
@@ -101,8 +127,16 @@ export default function TermsOfServicePage() {
         </main>
 
         {/* Footer */}
-        <footer className="mt-12 pt-6 border-t border-white/[0.08] text-center text-xs text-zinc-500">
-          Crackrr • Practice smarter. Get better. Faster.
+        <footer className="mt-12 pt-6 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
+          <span>Crackrr • Practice smarter. Get better. Faster.</span>
+          <div className="flex items-center gap-4 text-zinc-400">
+            <Link href="/" className="hover:text-white transition-colors">
+              Home
+            </Link>
+            <Link href="/privacy" className="hover:text-white transition-colors">
+              Privacy Policy
+            </Link>
+          </div>
         </footer>
       </div>
     </div>

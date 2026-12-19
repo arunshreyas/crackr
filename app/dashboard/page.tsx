@@ -1,10 +1,14 @@
 import { redirect } from 'next/navigation';
 import { auth } from '@clerk/nextjs/server';
+import type { Metadata } from 'next';
 import { getAuthenticatedUser } from '@/lib/server/auth';
 import { getDashboardData } from '@/lib/services/dashboard';
+import { noIndexMetadata } from '@/lib/seo/site';
 import { DashboardClient } from './DashboardClient';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = noIndexMetadata('Dashboard');
 
 export default async function DashboardPage() {
   const { userId } = await auth();
@@ -28,5 +32,5 @@ export default async function DashboardPage() {
     redirect('/onboarding');
   }
 
-  return <DashboardClient data={data} />;
+  return <DashboardClient battles={process.env.PVP_ENABLED === "true"} data={data} />;
 }

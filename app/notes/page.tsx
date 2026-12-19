@@ -7,11 +7,13 @@ import { NotesClient } from './NotesClient';
 import { AppSidebar } from '@/components/dashboard/AppSidebar';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { redirect } from 'next/navigation';
+import type { Metadata } from 'next';
+import { noIndexMetadata } from '@/lib/seo/site';
 
-export const metadata = {
-  title: 'Smart Revision Notes · Crackrr',
-  description: 'Review your saved questions, visual worked solutions, and weak concepts for JEE preparation.',
-};
+export const metadata: Metadata = noIndexMetadata(
+  'Smart Revision Notes',
+  'Review your saved questions, visual worked solutions, and weak concepts for JEE preparation.'
+);
 
 export default async function NotesPage() {
   let authCtx;
@@ -33,9 +35,9 @@ export default async function NotesPage() {
   ]);
 
   return (
-    <div className="flex min-h-screen bg-[#080A0E] text-white">
+    <div className="flex flex-col md:flex-row min-h-screen bg-[#080A0E] text-white">
       <AppSidebar />
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
         <DashboardHeader
           name={authCtx.profile.name}
           grade={authCtx.profile.grade}

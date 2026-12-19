@@ -1,13 +1,17 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { auth } from '@clerk/nextjs/server';
+import type { Metadata } from 'next';
 import { getAuthenticatedUser } from '@/lib/server/auth';
 import { getSubjectChapterCatalog } from '@/lib/server/questions/service';
 import { getActivePracticeSessions } from '@/lib/server/practice/service';
 import { AppSidebar } from '@/components/dashboard/AppSidebar';
+import { noIndexMetadata } from '@/lib/seo/site';
 import { PracticeContainer } from './PracticeContainer';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = noIndexMetadata('Practice Drill');
 
 export default async function PracticePage() {
   const { userId } = await auth();
@@ -31,7 +35,7 @@ export default async function PracticePage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#080A0E] text-zinc-100 flex selection:bg-[#FF9D50]/30 selection:text-[#FFF9D8]">
+    <div className="min-h-screen bg-[#080A0E] text-zinc-100 flex flex-col md:flex-row selection:bg-[#FF9D50]/30 selection:text-[#FFF9D8]">
       {/* App Sidebar */}
       <AppSidebar />
 

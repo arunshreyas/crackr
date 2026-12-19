@@ -29,13 +29,13 @@ export function WeakConceptsCard({ diagnostics }: WeakConceptsCardProps) {
   const getTagLabel = (tag: string) => {
     switch (tag) {
       case 'CONCEPT_GAP':
-        return { label: 'Conceptual Gap', icon: AlertCircle, color: 'text-red-400 bg-red-500/10 border-red-500/20' };
+        return { label: 'Possible concept gap', icon: AlertCircle, color: 'text-red-400 bg-red-500/10 border-red-500/20' };
       case 'TIME_TRAP':
-        return { label: 'Pacing Friction (>2m)', icon: Clock, color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' };
+        return { label: 'Possible pacing issue', icon: Clock, color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' };
       case 'CARELESS_RUSH':
-        return { label: 'Rushed (<15s)', icon: Zap, color: 'text-orange-400 bg-orange-500/10 border-orange-500/20' };
+        return { label: 'Possible rush (<15s)', icon: Zap, color: 'text-orange-400 bg-orange-500/10 border-orange-500/20' };
       case 'DIFFICULTY_CEILING':
-        return { label: 'Difficulty Wall', icon: Target, color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' };
+        return { label: 'Possible difficulty gap', icon: Target, color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' };
       default:
         return { label: tag, icon: AlertCircle, color: 'text-zinc-400 bg-zinc-500/10 border-zinc-500/20' };
     }

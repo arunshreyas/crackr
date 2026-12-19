@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React from 'react';
 import { DashboardData } from '@/lib/services/dashboard';
 import { AppSidebar } from '@/components/dashboard/AppSidebar';
@@ -16,11 +17,12 @@ import { WeakConceptsCard } from '@/components/dashboard/WeakConceptsCard';
 
 interface DashboardClientProps {
   data: DashboardData;
+  battles: boolean;
 }
 
-export function DashboardClient({ data }: DashboardClientProps) {
+export function DashboardClient({ data, battles }: DashboardClientProps) {
   return (
-    <div className="min-h-screen bg-[#080A0E] text-zinc-100 flex selection:bg-[#FF9D50]/30 selection:text-[#FFF9D8]">
+    <div className="min-h-screen bg-[#080A0E] text-zinc-100 flex flex-col md:flex-row selection:bg-[#FF9D50]/30 selection:text-[#FFF9D8]">
       {/* App Sidebar (Fixed Desktop Sidebar + Mobile Bottom Nav) */}
       <AppSidebar />
 
@@ -37,6 +39,7 @@ export function DashboardClient({ data }: DashboardClientProps) {
 
         {/* Dashboard Body */}
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+          {battles && <Link className="block rounded-xl bg-[#2373F4] px-5 py-4 font-semibold text-white" href="/battles">JEE Battles · Play a 5-minute match →</Link>}
           {/* 1. Primary Practice Action Hero (Resume or Start Practice) */}
           <PrimaryActionHero
             activeSession={data.activeSession}

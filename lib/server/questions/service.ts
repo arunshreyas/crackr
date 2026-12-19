@@ -186,7 +186,8 @@ export async function getQuestionsForPractice(params: {
   }
 
   // Shuffle and slice to desired count
-  const shuffled = questions.sort(() => 0.5 - Math.random()).slice(0, count);
+  const shuffled = questions.filter(q => q.text.trim() && q.options.length === 4 &&
+    q.options.every(option => option.text.trim())).sort(() => 0.5 - Math.random()).slice(0, count);
 
   return shuffled.map((q) => ({
     id: q.id,

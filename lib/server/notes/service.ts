@@ -104,6 +104,14 @@ export async function saveRevisionNote(input: SaveNoteInput): Promise<EnrichedRe
     throw new Error('Question not found');
   }
 
+  // A note includes the worked solution. Do not let an unanswered practice item reveal it.
+  const pending = await prisma.quizSession.findFirst({
+    where: { userId, status: 'ACTIVE', questionIds: { has: questionId }, answers: { none: { questionId } } },
+    select: { id: true },
+  });
+  if (pending && !await prisma.quizAnswer.findFirst({where:{userId,questionId},select:{id:true}})) {
+    throw new Error('Check your answer before saving this question.');
+  }
   const conceptKey = buildConceptKey(question.subject, question.chapter, question.topic);
 
   // 2. Derive key takeaway if none provided

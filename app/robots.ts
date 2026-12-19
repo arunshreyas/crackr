@@ -1,13 +1,12 @@
 import type { MetadataRoute } from 'next';
+import { siteConfig } from '@/lib/seo/site';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = 'https://crackrr.vercel.app';
-
   return {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/privacy', '/terms', '/sign-in', '/sign-up'],
+        allow: ['/', '/privacy', '/terms', '/opengraph-image'],
         disallow: [
           '/dashboard',
           '/practice',
@@ -15,11 +14,16 @@ export default function robots(): MetadataRoute.Robots {
           '/profile',
           '/settings',
           '/onboarding',
+          '/revision',
+          '/notes',
+          '/ranks',
+          '/leaderboard',
+          '/sign-in',
+          '/sign-up',
           '/api/',
-          '/_next/',
         ],
       },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: `${siteConfig.url}/sitemap.xml`,
   };
 }

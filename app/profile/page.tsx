@@ -1,10 +1,14 @@
 import { redirect } from 'next/navigation';
 import { auth } from '@clerk/nextjs/server';
+import type { Metadata } from 'next';
 import { getAuthenticatedUser } from '@/lib/server/auth';
 import { getProfileData } from '@/lib/server/profile/service';
+import { noIndexMetadata } from '@/lib/seo/site';
 import { ProfileClient } from './ProfileClient';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = noIndexMetadata('Ranks & Profile');
 
 export default async function ProfilePage() {
   const { userId } = await auth();
